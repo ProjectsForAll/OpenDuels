@@ -11,6 +11,7 @@ import host.plas.bou.scheduling.TaskManager;
 import java.util.function.Consumer;
 import mc.obliviate.inventory.Icon;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
@@ -40,7 +41,13 @@ public abstract class Menu extends ScreenInstance {
     protected Menu(Player player, String title, String color, int rows) {
         super(player, new Type(), InventorySheet.empty(Math.max(1, Math.min(6, rows)) * 9), true);
         this.title = Text.mm(color + Text.smallCaps(title));
-        this.corners = CornerColor.fromDisplayText(color.replace("<", "").replace(">", ""));
+        this.corners = corners(color);
+    }
+
+    /** The pane colour nearest a named MiniMessage colour tag such as {@code <gold>}. */
+    private static CornerColor corners(String colorTag) {
+        NamedTextColor named = NamedTextColor.NAMES.value(colorTag.replace("<", "").replace(">", "").trim());
+        return named == null ? CornerColor.YELLOW : CornerColor.closestTo(named.red(), named.green(), named.blue());
     }
 
     /** Places this menu's buttons. Runs on the main thread before each open and refresh. */
