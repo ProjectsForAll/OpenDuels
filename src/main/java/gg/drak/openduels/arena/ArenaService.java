@@ -1,0 +1,349 @@
+package gg.drak.openduels.arena;
+
+import gg.drak.openduels.OpenDuels;
+import gg.drak.openduels.mode.Mode;
+import gg.drak.openduels.util.Locations;
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.Location;
+import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.ArmorStand;
+import org.bukkit.entity.Display;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.Hanging;
+import org.bukkit.entity.Interaction;
+import org.bukkit.entity.Marker;
+import org.bukkit.entity.Player;
+
+/**
+ * Arena definitions ({@code arenas.yml}) and their block snapshots ({@code arenas/<name>.snapshot}).
+ * An arena hosts one match at a time and is only handed out again once its blocks are restored.
+ */
+public final class ArenaService {
+    /** Entities with this scoreboard tag survive the post-match cleanup. */
+    public static final String KEEP_TAG = "openduels-keep";
+
+    private final OpenDuels plugin;
+    private final File file;
+    private final File snapshots;
+    private final Map<String, Arena> arenas = new ConcurrentHashMap<>();
+
+    public ArenaService(OpenDuels plugin) {
+        this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "arenas.yml");
+        this.snapshots = new File(plugin.getDataFolder(), "arenas");
+        load();
+    }
+
+    // ---- persistence --------------------------------------------------------------------
+
+    public void load() {
+        arenas.clear();
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection root = yaml.getConfigurationSection("arenas");
+        if (root == null) {
+            return;
+        }
+        for (String key : root.getKeys(false)) {
+            ConfigurationSection section = root.getConfigurationSection(key);
+            if (section == null) {
+                continue;
+            }
+            Arena arena = new Arena(key);
+            arena.setRegion(Cuboid.read(section.getString("region")));
+            arena.setPos1(section.getString("pos1"));
+            arena.setPos2(section.getString("pos2"));
+            arena.setSpawn1(section.getString("spawn1"));
+            arena.setSpawn2(section.getString("spawn2"));
+            arena.setSpectator(section.getString("spectator"));
+            arena.setEnabled(section.getBoolean("enabled", false));
+            if (section.isInt("void-y")) {
+                arena.setVoidY(section.getInt("void-y"));
+            }
+            if (section.isInt("build-limit")) {
+                arena.setBuildLimit(section.getInt("build-limit"));
+            }
+            arena.getTypes().clear();
+            for (String type : section.getStringList("types")) {
+                arena.getTypes().add(type.toLowerCase(Locale.ROOT));
+            }
+            ConfigurationSection points = section.getConfigurationSection("points");
+            if (points != null) {
+                for (String point : points.getKeys(false)) {
+                    arena.getPoints().put(point, points.getString(point));
+                }
+            }
+            ConfigurationSection regions = section.getConfigurationSection("regions");
+            if (regions != null) {
+                for (String region : regions.getKeys(false)) {
+                    arena.getRegionCorners().put(region, new String[]{
+                            regions.getString(region + ".pos1"), regions.getString(region + ".pos2")});
+                }
+            }
+            File snapshotFile = snapshotFile(key);
+            if (snapshotFile.isFile()) {
+                try {
+                    arena.setSnapshot(ArenaSnapshot.load(snapshotFile));
+                } catch (IOException exception) {
+                    plugin.logSevere("Could not load the snapshot of arena " + key + "; run /od arena save " + key, exception);
+                }
+            }
+            arenas.put(key.toLowerCase(Locale.ROOT), arena);
+        }
+    }
+
+    public void save() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        for (Arena arena : arenas.values()) {
+            String base = "arenas." + arena.getName() + ".";
+            yaml.set(base + "enabled", arena.isEnabled());
+            yaml.set(base + "types", new ArrayList<>(arena.getTypes()));
+            yaml.set(base + "region", arena.getRegion() == null ? null : arena.getRegion().write());
+            yaml.set(base + "pos1", arena.getPos1());
+            yaml.set(base + "pos2", arena.getPos2());
+            yaml.set(base + "spawn1", arena.getSpawn1());
+            yaml.set(base + "spawn2", arena.getSpawn2());
+            yaml.set(base + "spectator", arena.getSpectator());
+            yaml.set(base + "void-y", arena.getVoidY());
+            yaml.set(base + "build-limit", arena.getBuildLimit());
+            arena.getPoints().forEach((key, value) -> yaml.set(base + "points." + key, value));
+            arena.getRegionCorners().forEach((key, corners) -> {
+                yaml.set(base + "regions." + key + ".pos1", corners[0]);
+                yaml.set(base + "regions." + key + ".pos2", corners[1]);
+            });
+        }
+        try {
+            yaml.save(file);
+        } catch (IOException exception) {
+            plugin.logSevere("Could not save arenas.yml", exception);
+        }
+    }
+
+    private File snapshotFile(String name) {
+        return new File(snapshots, name.toLowerCase(Locale.ROOT) + ".snapshot");
+    }
+
+    // ---- lookup -------------------------------------------------------------------------
+
+    public Arena get(String name) {
+        return name == null ? null : arenas.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    public Collection<Arena> all() {
+        return Collections.unmodifiableCollection(arenas.values());
+    }
+
+    public List<String> names() {
+        List<String> out = new ArrayList<>();
+        for (Arena arena : arenas.values()) {
+            out.add(arena.getName());
+        }
+        Collections.sort(out);
+        return out;
+    }
+
+    /** The in-use arena whose region holds {@code location}, or null. */
+    public Arena activeAt(Location location) {
+        for (Arena arena : arenas.values()) {
+            if (arena.isInUse() && arena.getRegion() != null && arena.getRegion().contains(location)) {
+                return arena;
+            }
+        }
+        return null;
+    }
+
+    public boolean hasArenaFor(Mode mode) {
+        for (Arena arena : arenas.values()) {
+            if (arena.isEnabled() && arena.supports(mode)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // ---- editing ------------------------------------------------------------------------
+
+    public Arena create(String name) {
+        Arena arena = new Arena(name);
+        arenas.put(name.toLowerCase(Locale.ROOT), arena);
+        save();
+        return arena;
+    }
+
+    public void delete(Arena arena) throws IOException {
+        arenas.remove(arena.getName().toLowerCase(Locale.ROOT));
+        // The snapshot is a copy of blocks still standing in the world, so it can be remade.
+        Files.deleteIfExists(snapshotFile(arena.getName()).toPath());
+        save();
+    }
+
+    /** Sets {@code pos1}/{@code pos2}; the region exists once both are set in one world. */
+    public void setCorner(Arena arena, boolean first, Location location) {
+        if (first) {
+            arena.setPos1(Locations.write(location.getBlock().getLocation()));
+        } else {
+            arena.setPos2(Locations.write(location.getBlock().getLocation()));
+        }
+        Location a = Locations.read(arena.getPos1());
+        Location b = Locations.read(arena.getPos2());
+        if (a != null && b != null && a.getWorld().equals(b.getWorld())) {
+            arena.setRegion(Cuboid.of(a, b));
+        }
+        save();
+    }
+
+    /**
+     * Captures the region's blocks as the arena's clean state and writes them to disk.
+     * The capture runs on the main thread; the file is written in the background.
+     */
+    public CompletableFuture<Integer> saveSnapshot(Arena arena) {
+        World world = arena.world();
+        if (world == null || arena.getRegion() == null) {
+            return CompletableFuture.failedFuture(new IllegalStateException("Arena has no region"));
+        }
+        ArenaSnapshot snapshot = ArenaSnapshot.capture(world, arena.getRegion());
+        arena.setSnapshot(snapshot);
+        File target = snapshotFile(arena.getName());
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                snapshot.save(target);
+                return snapshot.size();
+            } catch (IOException exception) {
+                throw new IllegalStateException(exception);
+            }
+        });
+    }
+
+    /**
+     * Copies an arena {@code dx}/{@code dz} blocks away under a new name: its blocks are
+     * pasted from the snapshot, and every spawn, point and region is shifted the same amount.
+     */
+    public Arena cloneArena(Arena source, String name, int dx, int dz, Runnable done) {
+        Arena copy = new Arena(name);
+        copy.getTypes().clear();
+        copy.getTypes().addAll(source.getTypes());
+        copy.setRegion(source.getRegion().shift(dx, dz));
+        copy.setPos1(shift(source.getPos1(), dx, dz));
+        copy.setPos2(shift(source.getPos2(), dx, dz));
+        copy.setSpawn1(shift(source.getSpawn1(), dx, dz));
+        copy.setSpawn2(shift(source.getSpawn2(), dx, dz));
+        copy.setSpectator(shift(source.getSpectator(), dx, dz));
+        copy.setVoidY(source.getVoidY());
+        copy.setBuildLimit(source.getBuildLimit());
+        source.getPoints().forEach((key, value) -> copy.getPoints().put(key, shift(value, dx, dz)));
+        source.getRegionCorners().forEach((key, corners) ->
+                copy.getRegionCorners().put(key, new String[]{shift(corners[0], dx, dz), shift(corners[1], dx, dz)}));
+        copy.setRestoring(true);
+        arenas.put(name.toLowerCase(Locale.ROOT), copy);
+        save();
+        World world = source.world();
+        Cuboid region = copy.getRegion();
+        source.getSnapshot().paste(world, region.minX(), region.minY(), region.minZ(),
+                plugin.getMainConfig().restoreBlocksPerTick(), () -> {
+                    copy.setRestoring(false);
+                    saveSnapshot(copy).whenComplete((size, error) -> {
+                        if (error != null) {
+                            plugin.logSevere("Could not save the snapshot of arena " + name, error);
+                        }
+                    });
+                    done.run();
+                });
+        return copy;
+    }
+
+    private static String shift(String location, int dx, int dz) {
+        Location read = Locations.read(location);
+        return read == null ? location : Locations.write(read.add(dx, 0, dz));
+    }
+
+    // ---- matches ------------------------------------------------------------------------
+
+    /** Reserves a random free arena that can host {@code mode}, or returns null. */
+    public Arena reserve(Mode mode) {
+        List<Arena> free = new ArrayList<>();
+        for (Arena arena : arenas.values()) {
+            if (arena.available() && arena.supports(mode)) {
+                free.add(arena);
+            }
+        }
+        if (free.isEmpty()) {
+            return null;
+        }
+        Arena chosen = free.get(ThreadLocalRandom.current().nextInt(free.size()));
+        chosen.setInUse(true);
+        return chosen;
+    }
+
+    /** Clears the arena of match leftovers and restores its blocks; it is free again once done. */
+    public void release(Arena arena) {
+        reset(arena, () -> arena.setInUse(false));
+    }
+
+    /** Removes dropped items, projectiles, crystals and the like, then restores every changed block. */
+    public void reset(Arena arena, Runnable done) {
+        World world = arena.world();
+        if (world == null || arena.getSnapshot() == null || arena.getRegion() == null) {
+            done.run();
+            return;
+        }
+        arena.setRestoring(true);
+        clearEntities(arena);
+        Cuboid region = arena.getRegion();
+        arena.getSnapshot().paste(world, region.minX(), region.minY(), region.minZ(),
+                plugin.getMainConfig().restoreBlocksPerTick(), () -> {
+                    clearEntities(arena);
+                    arena.setRestoring(false);
+                    done.run();
+                });
+    }
+
+    /** Restores every arena still dirty from a match, synchronously. Used on plugin shutdown. */
+    public void restoreAllNow() {
+        for (Arena arena : arenas.values()) {
+            if (!arena.isInUse() && !arena.isRestoring()) {
+                continue;
+            }
+            World world = arena.world();
+            if (world != null && arena.getSnapshot() != null && arena.getRegion() != null) {
+                clearEntities(arena);
+                Cuboid region = arena.getRegion();
+                arena.getSnapshot().pasteNow(world, region.minX(), region.minY(), region.minZ());
+            }
+            arena.setInUse(false);
+            arena.setRestoring(false);
+        }
+    }
+
+    public void clearEntities(Arena arena) {
+        World world = arena.world();
+        if (world == null || arena.getRegion() == null) {
+            return;
+        }
+        for (Entity entity : world.getNearbyEntities(arena.getRegion().box())) {
+            if (entity instanceof Player || entity instanceof ArmorStand || entity instanceof Hanging
+                    || entity instanceof Display || entity instanceof Interaction || entity instanceof Marker
+                    || entity.getScoreboardTags().contains(KEEP_TAG) || entity.hasMetadata("NPC")) {
+                continue;
+            }
+            entity.remove();
+        }
+    }
+
+    /** Whether a block position is inside the region of {@code arena}. */
+    public static boolean inside(Arena arena, Block block) {
+        return arena.getRegion() != null && arena.getRegion().contains(block.getLocation());
+    }
+}

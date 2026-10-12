@@ -1,0 +1,102 @@
+name: OpenDuels
+version: '${version}'
+main: gg.drak.openduels.OpenDuels
+
+api-version: '26.3'
+
+author: Drak
+description: 1v1 duels with preset and custom kits, queues, arenas and stats.
+
+depend: [BukkitOfUtils]
+softdepend: [PlaceholderAPI]
+
+# Downloaded from Maven Central by the server at startup. Every jar the storage
+# backends load is listed explicitly instead of relying on transitive resolution.
+libraries:
+  - 'com.zaxxer:HikariCP:${hikariVer}'
+  - 'org.slf4j:slf4j-api:2.0.17'
+  - 'com.h2database:h2:${h2Ver}'
+  - 'com.mysql:mysql-connector-j:${mysqlVer}'
+  - 'org.mongodb:mongodb-driver-sync:${mongoVer}'
+  - 'org.mongodb:mongodb-driver-core:${mongoVer}'
+  - 'org.mongodb:bson:${mongoVer}'
+  - 'org.mongodb:bson-record-codec:${mongoVer}'
+
+# Commands must all be declared here: OpenDuels binds each one by name at startup.
+commands:
+  duel:
+    description: Challenge a player to a duel
+    usage: /duel <player> (kit)
+    permission: openduels.duel
+  accept:
+    description: Accept a duel request
+    usage: /accept (player)
+    permission: openduels.duel
+  deny:
+    description: Deny a duel request
+    usage: /deny (player)
+    permission: openduels.duel
+  queue:
+    description: Join an unranked queue
+    usage: /queue (kit)
+    aliases: [unranked, q]
+    permission: openduels.queue
+  ranked:
+    description: Join a ranked queue
+    usage: /ranked (kit)
+    permission: openduels.queue.ranked
+  leave:
+    description: Leave your queue, editor, spectating session or match
+    usage: /leave
+    aliases: [forfeit]
+  spectate:
+    description: Watch a player's match
+    usage: /spectate <player>
+    aliases: [spec]
+    permission: openduels.spectate
+  stats:
+    description: View duel stats
+    usage: /stats (player)
+    permission: openduels.stats
+  leaderboard:
+    description: View the top players
+    usage: /leaderboard (kit) (stat)
+    aliases: [lb, top, leaderboards]
+    permission: openduels.leaderboard
+  kiteditor:
+    description: Arrange your preset kit layouts
+    usage: /kiteditor (<kit>|save|reset|cancel)
+    aliases: [editkit, kitedit]
+    permission: openduels.kiteditor
+  customkit:
+    description: Build and manage your custom kits
+    usage: /customkit (create (name)|edit <slot>|rules <slot>|rename <slot> <name>|delete <slot>|palette|save|cancel)
+    aliases: [customkits, ck]
+    permission: openduels.customkit
+  openduels:
+    description: OpenDuels administration
+    usage: /openduels (reload|setlobby|arena|kit|resetstats|endmatch)
+    aliases: [od, duels]
+    permission: openduels.admin
+
+permissions:
+  openduels.player:
+    description: Every player feature
+    default: true
+    children:
+      openduels.duel: true
+      openduels.queue: true
+      openduels.queue.ranked: true
+      openduels.spectate: true
+      openduels.stats: true
+      openduels.leaderboard: true
+      openduels.kiteditor: true
+      openduels.customkit: true
+  openduels.admin:
+    description: Administration commands
+    default: op
+    children:
+      openduels.admin.build: true
+  openduels.admin.build:
+    description: Build in the lobby while in creative mode
+    default: op

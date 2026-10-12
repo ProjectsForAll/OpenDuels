@@ -1,0 +1,90 @@
+plugins {
+    id 'java'
+
+    // Lombok
+    id 'io.freefair.lombok' version '9.7.0'
+}
+
+// Compile target. 26.3 is the primary server line; other lines can be checked with
+//   .\gradlew.bat compileJava '-PpaperApi=<version>'
+def paperApi = findProperty('paperApi') ?: '26.3.build.175-stable'
+
+group = 'gg.drak.openduels'
+version = '1.0.0'
+
+// Library versions are shared with plugin.yml's `libraries:` list, which Paper downloads
+// from Maven Central at startup. Keep the two in step (processResources expands them).
+def libs = [
+        hikari: '7.1.0',
+        h2    : '2.5.252',
+        mysql : '26.7.0',
+        mongo : '5.13.0',
+]
+
+// Paper 26.x servers run on Java 25, and paper-api 26.x ships Java 25 class files.
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(25)
+    }
+}
+
+repositories {
+    mavenCentral()
+    mavenLocal()
+
+    maven {
+        url = 'https://repo.papermc.io/repository/maven-public/'
+    }
+
+    maven {
+        url = 'https://repo.extendedclip.com/content/repositories/placeholderapi/'
+    }
+
+    maven {
+        url = 'https://repo.codemc.io/repository/streamline-essentials/'
+    }
+}
+
+dependencies {
+    // Paper
+    compileOnly "io.papermc.paper:paper-api:${paperApi}"
+
+    // BukkitOfUtils (BOU) is provided by a separate server plugin.
+    // Never shade or ship it.
+    compileOnly 'gg.drak:BukkitOfUtils:1.19.4'
+
+    // Integrations
+    compileOnly 'me.clip:placeholderapi:2.11.6'
+
+    // Storage. Provided at runtime through plugin.yml `libraries:`.
+    compileOnly "com.zaxxer:HikariCP:${libs.hikari}"
+    compileOnly "org.mongodb:mongodb-driver-sync:${libs.mongo}"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+    options.compilerArgs += ['-Xlint:deprecation']
+}
+
+processResources {
+    def props = [
+            version    : project.version,
+            hikariVer  : libs.hikari,
+            h2Ver      : libs.h2,
+            mysqlVer   : libs.mysql,
+            mongoVer   : libs.mongo,
+    ]
+
+    inputs.properties(props)
+
+    filteringCharset = 'UTF-8'
+
+    filesMatching('plugin.yml') {
+        expand(props)
+    }
+}
+
+tasks.named('jar', Jar) {
+    archiveFileName.set("OpenDuels-${project.version}.jar")
+}

@@ -1,0 +1,27 @@
+# Build outputs
+build/
+out/
+target/
+bin/
+*.class
+
+# Gradle
+.gradle/
+!gradle-wrapper.jar
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Local server for testing
+run/

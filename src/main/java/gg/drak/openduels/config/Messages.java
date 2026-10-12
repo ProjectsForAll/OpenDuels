@@ -1,0 +1,216 @@
+package gg.drak.openduels.config;
+
+import gg.drak.openduels.OpenDuels;
+import gg.drak.openduels.util.Text;
+import gg.drak.thebase.storage.resources.flat.simple.SimpleConfiguration;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.title.Title;
+
+/**
+ * {@code messages.yml}: every player-facing line, in MiniMessage. Placeholders are written
+ * {@code {name}} and passed as alternating name/value pairs; {@code {prefix}} is always
+ * available. A message set to an empty string is never sent.
+ *
+ * <p>The defaults live in a static map because {@link #init()} runs from the superclass
+ * constructor, before instance fields exist.
+ */
+public final class Messages extends SimpleConfiguration {
+    private static final Map<String, String> DEFAULTS = new LinkedHashMap<>();
+
+    static {
+        d("prefix", "<dark_gray>[<gradient:#ff4d4d:#ffa64d><bold>OpenDuels</bold></gradient><dark_gray>]</dark_gray> ");
+
+        d("general.players-only", "{prefix}<red>Only players can use this.");
+        d("general.no-permission", "{prefix}<red>You do not have permission to do that.");
+        d("general.unknown-player", "{prefix}<red>No online player named <white>{player}</white>.");
+        d("general.unknown-mode", "{prefix}<red>No kit named <white>{mode}</white>.");
+        d("general.error", "{prefix}<red>Something went wrong. Check the console.");
+        d("general.usage", "{prefix}<red>Usage: <white>{usage}</white>");
+        d("general.reloaded", "{prefix}<green>Configuration reloaded.");
+        d("general.busy", "{prefix}<red>You cannot do that right now.");
+        d("general.must-be-in-lobby", "{prefix}<red>You must be in the lobby to do that.");
+        d("general.data-loading", "{prefix}<red>Your data is still loading, try again in a moment.");
+
+        d("queue.joined", "{prefix}<gray>Joined the {ranked} queue for {mode}<gray>.");
+        d("queue.left", "{prefix}<gray>You left the queue.");
+        d("queue.not-queued", "{prefix}<red>You are not in a queue.");
+        d("queue.ranked-disabled", "{prefix}<red>{mode} <red>has no ranked queue.");
+        d("queue.searching", "<gray>Searching for {mode} <gray>({ranked}) <dark_gray>|</dark_gray> <white>{time}</white>");
+        d("queue.searching-range", "<gray>Searching for {mode} <gray>({ranked}) <dark_gray>|</dark_gray> <white>{time}</white> <dark_gray>|</dark_gray> <gold>ELO {min} to {max}</gold>");
+        d("queue.no-arena", "<red>Waiting for a free {mode} <red>arena...");
+        d("queue.label-ranked", "<gold>ranked</gold>");
+        d("queue.label-unranked", "<aqua>unranked</aqua>");
+
+        d("duel.self", "{prefix}<red>You cannot duel yourself.");
+        d("duel.target-busy", "{prefix}<red><white>{player}</white> is busy right now.");
+        d("duel.already-sent", "{prefix}<red>You already sent <white>{player}</white> a duel request.");
+        d("duel.sent", "{prefix}<gray>Sent <white>{player}</white> a {mode} <gray>duel request.");
+        d("duel.received", "{prefix}<white>{player}</white> <gray>challenged you to {mode}<gray>! "
+                + "<click:run_command:'/accept {player}'><hover:show_text:'<green>Accept'><green><bold>[ACCEPT]</bold></green></hover></click> "
+                + "<click:run_command:'/deny {player}'><hover:show_text:'<red>Deny'><red><bold>[DENY]</bold></red></hover></click>");
+        d("duel.no-request", "{prefix}<red>You have no pending duel request from <white>{player}</white>.");
+        d("duel.no-requests", "{prefix}<red>You have no pending duel requests.");
+        d("duel.denied", "{prefix}<gray>You denied <white>{player}</white><gray>'s duel request.");
+        d("duel.was-denied", "{prefix}<white>{player}</white> <gray>denied your duel request.");
+        d("duel.expired", "{prefix}<gray>Your duel request to <white>{player}</white> <gray>expired.");
+        d("duel.no-arena", "{prefix}<red>There is no free arena for {mode}<red> right now.");
+
+        d("match.found", "{prefix}<gray>Match found! <white>{player1}</white> <gray>vs</gray> <white>{player2}</white> <dark_gray>|</dark_gray> {mode} <dark_gray>|</dark_gray> <gray>Arena: <white>{arena}</white>");
+        d("match.ranked-found", "{prefix}<gray>Ranked match found! <white>{player1}</white> <gold>({elo1})</gold> <gray>vs</gray> <white>{player2}</white> <gold>({elo2})</gold> <dark_gray>|</dark_gray> {mode}");
+        d("match.countdown-title", "<yellow><bold>{seconds}</bold></yellow>");
+        d("match.countdown-subtitle", "<gray>Get ready...");
+        d("match.countdown-chat", "{prefix}<gray>Starting in <yellow>{seconds}</yellow>...");
+        d("match.fight-title", "<green><bold>FIGHT!</bold></green>");
+        d("match.round-start", "{prefix}<gray>Round <white>{round}</white> <dark_gray>|</dark_gray> <white>{score1}</white> <gray>-</gray> <white>{score2}</white>");
+        d("match.round-won", "{prefix}<white>{player}</white> <gray>won the round! <dark_gray>|</dark_gray> <white>{score1}</white> <gray>-</gray> <white>{score2}</white>");
+        d("match.killed", "{prefix}<red>{victim}</red> <gray>was killed by</gray> <green>{killer}</green><gray>.");
+        d("match.died", "{prefix}<red>{victim}</red> <gray>died.");
+        d("match.respawning", "<gray>Respawning in <yellow>{seconds}</yellow>...");
+        d("match.winner-title", "<green><bold>VICTORY!</bold></green>");
+        d("match.loser-title", "<red><bold>DEFEAT!</bold></red>");
+        d("match.draw-title", "<yellow><bold>DRAW!</bold></yellow>");
+        d("match.end-subtitle", "<white>{winner}</white> <gray>won the match");
+        d("match.end-chat", "{prefix}<green><bold>WINNER:</bold></green> <white>{winner}</white> <dark_gray>|</dark_gray> <red><bold>LOSER:</bold></red> <white>{loser}</white>");
+        d("match.elo-change", "{prefix}<gray>ELO: <white>{old}</white> <dark_gray>-></dark_gray> <white>{new}</white> {delta}");
+        d("match.draw", "{prefix}<yellow>The match ended in a draw (time limit reached).");
+        d("match.forfeit", "{prefix}<white>{player}</white> <gray>left the match and forfeited.");
+        d("match.health-left", "{prefix}<white>{player}</white> <gray>finished with</gray> <red>{health} ❤</red>");
+        d("match.cannot-break", "{prefix}<red>You cannot break that block.");
+        d("match.cannot-build-here", "{prefix}<red>You cannot build here.");
+        d("match.time-left", "<gray>Time left: <white>{time}</white>");
+        d("match.not-in-match", "{prefix}<red>You are not in a match.");
+
+        d("bridge.scored", "{prefix}<white>{player}</white> <gold>scored!</gold> <dark_gray>|</dark_gray> <white>{score1}</white> <gray>-</gray> <white>{score2}</white>");
+        d("bed.destroyed", "{prefix}<white>{player}</white> <red>destroyed</red> <white>{owner}</white><gray>'s bed! They can no longer respawn.");
+        d("bed.own", "{prefix}<red>You cannot break your own bed.");
+        d("bedrush.claimed", "{prefix}<white>{player}</white> <gold>claimed checkpoint {checkpoint}!</gold>");
+        d("bedrush.own", "{prefix}<red>You already own that checkpoint.");
+        d("bedrush.not-adjacent", "{prefix}<red>Claim an adjacent checkpoint first.");
+        d("boxing.hits", "<gray>Hits: <green>{hits}</green> <dark_gray>|</dark_gray> <gray>Opponent: <red>{opponent}</red> <dark_gray>|</dark_gray> <gray>First to <white>{target}</white>");
+
+        d("spectate.started", "{prefix}<gray>You are now spectating <white>{player}</white><gray>. Use <white>/leave</white> to stop.");
+        d("spectate.not-in-match", "{prefix}<red><white>{player}</white> is not in a match.");
+        d("spectate.joined", "{prefix}<white>{player}</white> <gray>is now spectating.");
+        d("spectate.stopped", "{prefix}<gray>You stopped spectating.");
+
+        d("editor.layout-started", "{prefix}<gray>Arrange your {mode} <gray>kit, then "
+                + "<click:run_command:'/kiteditor save'><hover:show_text:'<green>Save this layout'><green><bold>[SAVE]</bold></green></hover></click> "
+                + "<click:run_command:'/kiteditor reset'><hover:show_text:'<yellow>Restore the default layout'><yellow><bold>[RESET]</bold></yellow></hover></click> "
+                + "<click:run_command:'/kiteditor cancel'><hover:show_text:'<red>Leave without saving'><red><bold>[CANCEL]</bold></red></hover></click>");
+        d("editor.layout-saved", "{prefix}<green>Saved your {mode} <green>layout.");
+        d("editor.layout-reset", "{prefix}<yellow>Your {mode} <yellow>layout is back to default.");
+        d("editor.layout-invalid", "{prefix}<red>Your inventory no longer matches the kit. Move items around without removing any.");
+        d("editor.cancelled", "{prefix}<gray>Left the editor without saving.");
+        d("editor.not-editing", "{prefix}<red>You are not editing a kit.");
+        d("editor.custom-started", "{prefix}<gray>Building custom kit <white>{name}</white><gray>. Take items from the palette, then "
+                + "<click:run_command:'/customkit palette'><hover:show_text:'<aqua>Open the item palette'><aqua><bold>[PALETTE]</bold></aqua></hover></click> "
+                + "<click:run_command:'/customkit save'><hover:show_text:'<green>Save this kit'><green><bold>[SAVE]</bold></green></hover></click> "
+                + "<click:run_command:'/customkit cancel'><hover:show_text:'<red>Leave without saving'><red><bold>[CANCEL]</bold></red></hover></click>");
+        d("editor.custom-saved", "{prefix}<green>Saved custom kit <white>{name}</white><green>.");
+        d("editor.custom-empty", "{prefix}<red>A custom kit needs at least one item.");
+        d("editor.custom-deleted", "{prefix}<gray>Deleted custom kit <white>{name}</white><gray>.");
+        d("editor.custom-limit", "{prefix}<red>You already have the maximum of <white>{max}</white> custom kits.");
+        d("editor.custom-renamed", "{prefix}<gray>Renamed custom kit to <white>{name}</white><gray>.");
+        d("editor.custom-unknown", "{prefix}<red>You have no custom kit in slot <white>{slot}</white>.");
+        d("editor.custom-name-invalid", "{prefix}<red>Kit names are 1 to 24 letters, numbers, spaces, dashes or underscores.");
+        d("editor.drop-to-remove", "<gray>Drop an item to remove it from the kit");
+
+        d("stats.header", "<dark_gray><strikethrough>          </strikethrough></dark_gray> <gold><bold>{player}</bold></gold> <dark_gray><strikethrough>          </strikethrough></dark_gray>");
+        d("stats.line", "{mode}<dark_gray>:</dark_gray> <green>{wins}W</green> <red>{losses}L</red> <gray>|</gray> <white>{kills}K {deaths}D</white> <gray>|</gray> <gold>{elo} ELO</gold> <gray>|</gray> <yellow>streak {streak}</yellow>");
+        d("stats.not-found", "{prefix}<red>No stats found for <white>{player}</white>.");
+        d("leaderboard.header", "<dark_gray><strikethrough>        </strikethrough></dark_gray> <gold><bold>TOP {stat}</bold></gold> <gray>({mode}<gray>)</gray> <dark_gray><strikethrough>        </strikethrough></dark_gray>");
+        d("leaderboard.line", "<yellow>#{rank}</yellow> <white>{player}</white> <dark_gray>-</dark_gray> <gold>{value}</gold>");
+        d("leaderboard.empty", "{prefix}<gray>No one is on this leaderboard yet.");
+
+        d("admin.lobby-set", "{prefix}<green>Lobby spawn set.");
+        d("admin.no-lobby", "{prefix}<red>No lobby spawn is set. Use <white>/openduels setlobby</white>.");
+        d("admin.arena-created", "{prefix}<green>Created arena <white>{arena}</white><green>.");
+        d("admin.arena-exists", "{prefix}<red>Arena <white>{arena}</white> already exists.");
+        d("admin.arena-unknown", "{prefix}<red>No arena named <white>{arena}</white>.");
+        d("admin.arena-deleted", "{prefix}<gray>Deleted arena <white>{arena}</white><gray>.");
+        d("admin.arena-point-set", "{prefix}<green>Set <white>{point}</white> <green>for <white>{arena}</white><green>.");
+        d("admin.arena-types-set", "{prefix}<green>Arena <white>{arena}</white> <green>now hosts: <white>{types}</white>");
+        d("admin.arena-saved", "{prefix}<green>Saved a snapshot of <white>{arena}</white> <green>({blocks} blocks). It is now <white>{state}</white><green>.");
+        d("admin.arena-not-ready", "{prefix}<red>Arena <white>{arena}</white> is missing: <white>{missing}</white>");
+        d("admin.arena-in-use", "{prefix}<red>Arena <white>{arena}</white> is in use.");
+        d("admin.arena-toggled", "{prefix}<gray>Arena <white>{arena}</white> <gray>is now <white>{state}</white><gray>.");
+        d("admin.arena-cloned", "{prefix}<green>Cloned <white>{arena}</white> <green>to <white>{clone}</white><green>, offset {dx}, {dz}.");
+        d("admin.arena-info", "{prefix}<gray>{arena}: <white>{info}</white>");
+        d("admin.arena-list", "{prefix}<gray>Arenas: <white>{arenas}</white>");
+        d("admin.kit-set", "{prefix}<green>The {mode} <green>kit now uses your inventory.");
+        d("admin.kit-reset", "{prefix}<yellow>The {mode} <yellow>kit is back to its default.");
+        d("admin.kit-given", "{prefix}<gray>Gave you the {mode} <gray>kit.");
+        d("admin.stats-reset", "{prefix}<yellow>Reset the stats of <white>{player}</white><yellow>.");
+        d("admin.match-ended", "{prefix}<yellow>Ended the match of <white>{player}</white><yellow>.");
+        d("admin.help", String.join("<newline>",
+                "<gold><bold>OPENDUELS ADMIN</bold></gold>",
+                "<yellow>/od reload</yellow> <gray>Reload configuration",
+                "<yellow>/od setlobby</yellow> <gray>Set the lobby spawn",
+                "<yellow>/od arena create <name></yellow> <gray>Create an arena",
+                "<yellow>/od arena set <name> <point></yellow> <gray>Set pos1, pos2, spawn1, spawn2, spectator",
+                "<yellow>/od arena point <name> <point></yellow> <gray>Set a named point (bed1, checkpoint1...)",
+                "<yellow>/od arena region <name> <region> <pos1|pos2></yellow> <gray>Set a named region corner (goal1, goal2)",
+                "<yellow>/od arena types <name> <types></yellow> <gray>Comma separated map types",
+                "<yellow>/od arena save <name></yellow> <gray>Snapshot the arena blocks",
+                "<yellow>/od arena clone <name> <new name> <dx> <dz></yellow> <gray>Copy an arena",
+                "<yellow>/od arena enable|disable|delete|info|tp <name></yellow>",
+                "<yellow>/od arena list</yellow>",
+                "<yellow>/od kit set|reset|give <kit></yellow> <gray>Manage preset kits",
+                "<yellow>/od resetstats <player></yellow> <gray>Wipe a player's stats",
+                "<yellow>/od endmatch <player></yellow> <gray>Force end a match"));
+    }
+
+    private static void d(String key, String value) {
+        DEFAULTS.put(key, value);
+    }
+
+    public Messages(OpenDuels plugin) {
+        super("messages.yml", plugin, false);
+    }
+
+    @Override
+    public void init() {
+        DEFAULTS.forEach(this::getOrSetDefault);
+    }
+
+    /** The raw MiniMessage text at {@code key} with placeholders applied. */
+    public String raw(String key, Object... placeholders) {
+        String fallback = DEFAULTS.getOrDefault(key, key);
+        String template = getOrSetDefault(key, fallback);
+        if (template == null || template.isEmpty()) {
+            return "";
+        }
+        String prefix = getOrSetDefault("prefix", DEFAULTS.get("prefix"));
+        return Text.apply(template.replace("{prefix}", prefix == null ? "" : prefix), placeholders);
+    }
+
+    public Component get(String key, Object... placeholders) {
+        return Text.mm(raw(key, placeholders));
+    }
+
+    public void send(Audience audience, String key, Object... placeholders) {
+        String text = raw(key, placeholders);
+        if (audience != null && !text.isEmpty()) {
+            audience.sendMessage(Text.mm(text));
+        }
+    }
+
+    public void actionBar(Audience audience, String key, Object... placeholders) {
+        String text = raw(key, placeholders);
+        if (audience != null && !text.isEmpty()) {
+            audience.sendActionBar(Text.mm(text));
+        }
+    }
+
+    public void title(Audience audience, String titleKey, String subtitleKey, Title.Times times, Object... placeholders) {
+        if (audience == null) {
+            return;
+        }
+        Component title = titleKey == null ? Component.empty() : get(titleKey, placeholders);
+        Component subtitle = subtitleKey == null ? Component.empty() : get(subtitleKey, placeholders);
+        audience.showTitle(Title.title(title, subtitle, times));
+    }
+}

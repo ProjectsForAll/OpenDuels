@@ -1,0 +1,108 @@
+package gg.drak.openduels.match;
+
+import gg.drak.openduels.OpenDuels;
+import gg.drak.openduels.arena.Arena;
+import gg.drak.openduels.match.matches.BedFightMatch;
+import gg.drak.openduels.match.matches.BedRushMatch;
+import gg.drak.openduels.match.matches.BoxingMatch;
+import gg.drak.openduels.match.matches.BridgeMatch;
+import gg.drak.openduels.match.matches.SpleefMatch;
+import gg.drak.openduels.match.matches.SumoMatch;
+import gg.drak.openduels.mode.Mode;
+import gg.drak.openduels.profile.Profile;
+import gg.drak.openduels.profile.ProfileState;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicInteger;
+import org.bukkit.entity.Player;
+
+/** Every running match, and the entry point that pairs two players into one. */
+public final class MatchService {
+    private final OpenDuels plugin;
+    private final List<Match> matches = new CopyOnWriteArrayList<>();
+    private final AtomicInteger ids = new AtomicInteger();
+
+    public MatchService(OpenDuels plugin) {
+        this.plugin = plugin;
+    }
+
+    /**
+     * Starts {@code first} against {@code second} in a free arena for {@code mode}.
+     * Returns null, starting nothing, when every suitable arena is busy.
+     */
+    public Match start(Mode mode, Player first, Player second, boolean ranked) {
+        Arena arena = plugin.getArenas().reserve(mode);
+        if (arena == null) {
+            return null;
+        }
+        // Both players may be in a queue or an editor; pull them out first.
+        for (Player player : List.of(first, second)) {
+            plugin.getQueues().leave(player, false);
+            plugin.getEditors().cancel(player, false);
+            plugin.getDuels().clear(player);
+            player.closeInventory();
+        }
+        int id = ids.incrementAndGet();
+        Match match = switch (mode.getType()) {
+            case BOXING -> new BoxingMatch(plugin, id, mode, arena, ranked, first, second);
+            case SUMO -> new SumoMatch(plugin, id, mode, arena, ranked, first, second);
+            case SPLEEF -> new SpleefMatch(plugin, id, mode, arena, ranked, first, second);
+            case BRIDGE -> new BridgeMatch(plugin, id, mode, arena, ranked, first, second);
+            case BED_FIGHT -> new BedFightMatch(plugin, id, mode, arena, ranked, first, second);
+            case BED_RUSH -> new BedRushMatch(plugin, id, mode, arena, ranked, first, second);
+            case STANDARD -> new Match(plugin, id, mode, arena, ranked, first, second);
+        };
+        matches.add(match);
+        match.start();
+        return match;
+    }
+
+    void remove(Match match) {
+        matches.remove(match);
+    }
+
+    public List<Match> all() {
+        return Collections.unmodifiableList(matches);
+    }
+
+    /** The match {@code player} is fighting in, or null. */
+    public Match fighting(Player player) {
+        Profile profile = plugin.getProfiles().get(player);
+        return profile != null && profile.getState() == ProfileState.MATCH ? profile.getMatch() : null;
+    }
+
+    /** The match {@code player} is fighting in or watching, or null. */
+    public Match involved(Player player) {
+        Profile profile = plugin.getProfiles().get(player);
+        if (profile == null) {
+            return null;
+        }
+        return profile.getState() == ProfileState.MATCH || profile.getState() == ProfileState.SPECTATING ? profile.getMatch() : null;
+    }
+
+    /** Players currently fighting in {@code modeId}, or in every mode when null. */
+    public int playing(String modeId) {
+        int count = 0;
+        for (Match match : matches) {
+            if (match.getState() != MatchState.FINISHED && (modeId == null || match.getMode().getId().equals(modeId))) {
+                count += 2;
+            }
+        }
+        return count;
+    }
+
+    /** Ends every match without results and restores the arenas at once. For plugin shutdown. */
+    public void stopAll() {
+        for (Match match : new ArrayList<>(matches)) {
+            try {
+                match.abort();
+            } catch (Throwable throwable) {
+                plugin.logSevere("Could not stop match " + match.getId(), throwable);
+            }
+        }
+        matches.clear();
+        plugin.getArenas().restoreAllNow();
+    }
+}
