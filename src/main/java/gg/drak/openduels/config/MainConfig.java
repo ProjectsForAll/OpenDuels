@@ -113,7 +113,7 @@ public final class MainConfig extends SimpleConfiguration {
 
     /** Hotbar items given in the lobby, keyed by the action they run. */
     public static final List<String> LOBBY_ITEMS = List.of(
-            "unranked", "ranked", "kit-editor", "custom-kits", "stats", "leaderboards", "leave-queue", "leave-spectating");
+            "unranked", "ranked", "kit-editor", "custom-kits", "stats", "leaderboards", "leave-queue");
 
     public String lobbySpawnRaw() {
         return getOrSetDefault("lobby.spawn", "");
@@ -176,8 +176,7 @@ public final class MainConfig extends SimpleConfiguration {
             case "custom-kits" -> "<green><bold>CUSTOM KITS</bold></green>";
             case "stats" -> "<yellow><bold>YOUR STATS</bold></yellow>";
             case "leaderboards" -> "<gold><bold>LEADERBOARDS</bold></gold>";
-            case "leave-queue" -> "<red><bold>LEAVE QUEUE</bold></red>";
-            default -> "<red><bold>STOP SPECTATING</bold></red>";
+            default -> "<red><bold>LEAVE QUEUE</bold></red>";
         });
     }
 
@@ -189,8 +188,7 @@ public final class MainConfig extends SimpleConfiguration {
             case "custom-kits" -> List.of("<white>Right click to build your own kits</white>");
             case "stats" -> List.of("<white>Right click to view your stats</white>");
             case "leaderboards" -> List.of("<white>Right click to view the top players</white>");
-            case "leave-queue" -> List.of("<white>Right click to leave the queue</white>");
-            default -> List.of("<white>Right click to return to the lobby</white>");
+            default -> List.of("<white>Right click to leave the queue</white>");
         });
     }
 
