@@ -45,6 +45,14 @@ repositories {
     maven {
         url = 'https://repo.codemc.io/repository/streamline-essentials/'
     }
+
+    // mcMMO's API repository (https://github.com/mcMMO-Dev/mcMMO#api).
+    maven {
+        url = 'https://nexus.neetgames.com/repository/maven-releases/'
+        content {
+            includeGroup 'com.gmail.nossr50.mcMMO'
+        }
+    }
 }
 
 dependencies {
@@ -57,6 +65,10 @@ dependencies {
 
     // Integrations
     compileOnly 'me.clip:placeholderapi:2.11.6'
+    // Only its API is used; its own dependencies stay off the classpath.
+    compileOnly('com.gmail.nossr50.mcMMO:mcMMO:2.3.002') {
+        transitive = false
+    }
 
     // Storage. Provided at runtime through plugin.yml `libraries:`.
     compileOnly "com.zaxxer:HikariCP:${libs.hikari}"
