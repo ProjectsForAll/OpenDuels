@@ -54,7 +54,7 @@ public class Match {
     protected final OpenDuels plugin;
     private final int id;
     private final Mode mode;
-    private final Rules rules;
+    private Rules rules;
     private final Arena arena;
     private final boolean ranked;
     private final UUID[] players = new UUID[2];
@@ -82,6 +82,16 @@ public class Match {
     private int countdown;
     private int roundSeconds;
     private MyScheduledTask ticker;
+
+    /**
+     * Plays best of {@code rounds} instead of the mode's own round count. The mode's rules are
+     * shared by every match of that mode, so this match takes its own copy. Call before {@link #start()}.
+     */
+    public void setRounds(int rounds) {
+        Rules copy = new Rules(rules);
+        copy.setRounds(rounds);
+        rules = copy;
+    }
 
     public Match(OpenDuels plugin, int id, Mode mode, Arena arena, boolean ranked, Player first, Player second) {
         this.plugin = plugin;

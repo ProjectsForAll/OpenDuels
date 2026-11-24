@@ -21,6 +21,9 @@ import org.bukkit.entity.Player;
 
 /** Pending {@code /duel} requests, keyed by the challenged player. */
 public final class DuelService {
+    /** Most rounds a duel request can ask for, the same cap as kit rules. */
+    public static final int MAX_ROUNDS = 15;
+
     private final OpenDuels plugin;
     /** Target uuid to (sender uuid to request), newest last. */
     private final Map<UUID, Map<UUID, Request>> requests = new ConcurrentHashMap<>();
@@ -47,6 +50,15 @@ public final class DuelService {
     }
 
     public void send(Player sender, Player target, Mode mode) {
+        send(sender, target, mode, 0);
+    }
+
+    /** Sends a request for best of {@code rounds}; 0 plays the kit's own round count. */
+    public void send(Player sender, Player target, Mode mode, int rounds) {
+        if (rounds < 0 || rounds > MAX_ROUNDS) {
+            plugin.getMessages().send(sender, "duel.bad-rounds", "max", MAX_ROUNDS);
+            return;
+        }
         if (sender.equals(target)) {
             plugin.getMessages().send(sender, "duel.self");
             return;
@@ -76,9 +88,13 @@ public final class DuelService {
         }
         long expires = System.currentTimeMillis() + plugin.getMainConfig().requestTimeoutSeconds() * 1000L;
         pending.remove(sender.getUniqueId());
-        pending.put(sender.getUniqueId(), new Request(sender.getUniqueId(), sender.getName(), target.getUniqueId(), mode, expires));
+        pending.put(sender.getUniqueId(), new Request(sender.getUniqueId(), sender.getName(), target.getUniqueId(), mode, rounds, expires));
         plugin.getMessages().send(sender, "duel.sent", "player", target.getName(), "mode", modeName);
         plugin.getMessages().send(target, "duel.received", "player", sender.getName(), "mode", modeName);
+        if (rounds > 0) {
+            plugin.getMessages().send(sender, "duel.rounds", "rounds", rounds);
+            plugin.getMessages().send(target, "duel.rounds", "rounds", rounds);
+        }
     }
 
     /** Names of everyone with a live request to {@code target}. */
@@ -143,7 +159,7 @@ public final class DuelService {
             return;
         }
         // The challenger goes first, so their inventory is the one copied in CURRENT_INV_SAME.
-        Match match = plugin.getMatches().start(request.mode(), sender, target, false);
+        Match match = plugin.getMatches().start(request.mode(), sender, target, false, request.rounds());
         if (match == null) {
             Object modeName = Text.raw(request.mode().getDisplayName());
             plugin.getMessages().send(target, "duel.no-arena", "mode", modeName);
@@ -209,6 +225,8 @@ public final class DuelService {
         private final String senderName;
         private final UUID target;
         private final Mode mode;
+        /** Best of this many rounds, or 0 for the kit's own count. */
+        private final int rounds;
         private final long expiresAt;
 
         boolean expired() {

@@ -36,6 +36,11 @@ public final class MatchService {
      * survival state could not be saved.
      */
     public Match start(Mode mode, Player first, Player second, boolean ranked) {
+        return start(mode, first, second, ranked, 0);
+    }
+
+    /** As {@link #start(Mode, Player, Player, boolean)}, played best of {@code rounds}; 0 keeps the mode's count. */
+    public Match start(Mode mode, Player first, Player second, boolean ranked, int rounds) {
         Arena arena = plugin.getArenas().reserve(mode);
         if (arena == null) {
             return null;
@@ -70,6 +75,9 @@ public final class MatchService {
             default:
                 match = new Match(plugin, id, mode, arena, ranked, first, second);
                 break;
+        }
+        if (rounds > 0) {
+            match.setRounds(rounds);
         }
         // Copies of the inventories as they are now, before the players are stashed and reset.
         if (mode.getSource() == Mode.Source.SENDER) {

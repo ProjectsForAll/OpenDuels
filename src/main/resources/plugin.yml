@@ -26,7 +26,7 @@ libraries:
 commands:
   duel:
     description: Challenge a player to a duel
-    usage: /duel <player> (kit|custom)
+    usage: /duel <player> (<kit> (rounds)|<rounds>)
     permission: openduels.duel
   accept:
     description: Accept a duel request

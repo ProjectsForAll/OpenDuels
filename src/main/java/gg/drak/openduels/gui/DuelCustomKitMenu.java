@@ -12,10 +12,17 @@ import org.bukkit.inventory.ItemStack;
 /** The sender's custom kits, reached from the Custom Kits button of {@link DuelMenu}. */
 public final class DuelCustomKitMenu extends PagedMenu<CustomKit> {
     private final Player target;
+    /** Best of this many rounds, or 0 for each kit's own count. */
+    private int rounds;
 
     public DuelCustomKitMenu(Player player, Player target) {
+        this(player, target, 0);
+    }
+
+    public DuelCustomKitMenu(Player player, Player target, int rounds) {
         super(player, "Duel " + target.getName() + " - Custom", "<green>", 4);
         this.target = target;
+        this.rounds = rounds;
     }
 
     @Override
@@ -32,15 +39,20 @@ public final class DuelCustomKitMenu extends PagedMenu<CustomKit> {
     @Override
     protected void click(CustomKit kit, InventoryClickEvent event) {
         Mode mode = kit.toMode();
+        int chosenRounds = rounds;
         closeThen(() -> {
             if (target.isOnline()) {
-                plugin.getDuels().send(getPlayer(), target, mode);
+                plugin.getDuels().send(getPlayer(), target, mode, chosenRounds);
             }
         });
     }
 
     @Override
     protected void chrome() {
-        set(bottomCentre(), Buttons.back(), Click.of(() -> new DuelMenu(getPlayer(), target).open()));
+        set(bottomCentre(), Buttons.back(), Click.of(() -> new DuelMenu(getPlayer(), target, rounds).open()));
+        set(bottomCentre() - 2, DuelMenu.roundsButton(rounds), event -> {
+            rounds = DuelMenu.stepRounds(rounds, event);
+            refresh();
+        });
     }
 }

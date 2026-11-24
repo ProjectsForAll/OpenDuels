@@ -1,5 +1,6 @@
 package gg.drak.openduels.gui;
 
+import gg.drak.openduels.duel.DuelService;
 import gg.drak.openduels.mode.Mode;
 import gg.drak.openduels.profile.Profile;
 import java.util.ArrayList;
@@ -15,10 +16,32 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
     private final Player target;
+    /** Best of this many rounds, or 0 for each kit's own count. */
+    private int rounds;
 
     public DuelMenu(Player player, Player target) {
+        this(player, target, 0);
+    }
+
+    public DuelMenu(Player player, Player target, int rounds) {
         super(player, "Duel " + target.getName(), "<red>", 6);
         this.target = target;
+        this.rounds = Math.max(0, Math.min(DuelService.MAX_ROUNDS, rounds));
+    }
+
+    /** The round selector shown on both duel menus: left click adds a round, right click removes one. */
+    static ItemStack roundsButton(int rounds) {
+        return Buttons.make(Material.REPEATER, Buttons.title("<gold>", "Rounds"),
+                rounds > 0 ? "<white>Best of <gold>" + rounds : "<white>Kit default",
+                "",
+                "<green>Left click: <white>more rounds",
+                "<red>Right click: <white>fewer rounds");
+    }
+
+    /** {@code rounds} after one click on {@link #roundsButton(int)}; 0 is the kit default, below 1. */
+    static int stepRounds(int rounds, InventoryClickEvent event) {
+        int next = rounds + (Click.right(event) ? -1 : 1);
+        return Math.max(0, Math.min(DuelService.MAX_ROUNDS, next));
     }
 
     @Override
@@ -75,14 +98,15 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
         if (choice.mode == null) {
             Profile profile = plugin.getProfiles().get(getPlayer());
             if (profile != null && !profile.getCustomKits().isEmpty()) {
-                new DuelCustomKitMenu(getPlayer(), target).open();
+                new DuelCustomKitMenu(getPlayer(), target, rounds).open();
             }
             return;
         }
         Mode mode = choice.mode;
+        int chosenRounds = rounds;
         closeThen(() -> {
             if (target.isOnline()) {
-                plugin.getDuels().send(getPlayer(), target, mode);
+                plugin.getDuels().send(getPlayer(), target, mode, chosenRounds);
             }
         });
     }
@@ -90,6 +114,10 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
     @Override
     protected void chrome() {
         set(bottomCentre(), Buttons.close(), Click.of(() -> closeThen(null)));
+        set(bottomCentre() - 2, roundsButton(rounds), event -> {
+            rounds = stepRounds(rounds, event);
+            refresh();
+        });
     }
 
     /** One button: a mode, or (when {@code mode} is null) the custom kit sub-menu. */

@@ -1,5 +1,6 @@
 package gg.drak.openduels.command;
 
+import gg.drak.openduels.duel.DuelService;
 import gg.drak.openduels.gui.DuelCustomKitMenu;
 import gg.drak.openduels.gui.DuelMenu;
 import gg.drak.openduels.gui.LeaderboardMenu;
@@ -26,8 +27,18 @@ public final class PlayerCommands {
 
     /** {@code /duel <player> (kit)}: no kit opens the kit menu; {@code custom} opens the custom kit menu. */
     public static final class Duel extends DuelsCommand {
+        private static final String USAGE = "/duel <player> (<kit> (rounds)|<rounds>)";
+
         public Duel() {
             super("duel", "openduels.duel");
+        }
+
+        /** {@code text} as a round count, or null when it is not a number. */
+        private static Integer rounds(String text) {
+            if (text == null || !text.matches("\\d{1,3}")) {
+                return null;
+            }
+            return Integer.parseInt(text);
         }
 
         @Override
@@ -37,7 +48,7 @@ public final class PlayerCommands {
                 return;
             }
             if (args(ctx) < 1) {
-                usage(ctx, "/duel <player> (kit)");
+                usage(ctx, USAGE);
                 return;
             }
             Player target = online(ctx, arg(ctx, 0));
@@ -48,13 +59,32 @@ public final class PlayerCommands {
                 new DuelMenu(player, target).open();
                 return;
             }
+            // A number in place of the kit picks the rounds and still opens the kit menu.
+            Integer onlyRounds = rounds(arg(ctx, 1));
+            if (onlyRounds != null) {
+                if (onlyRounds < 1 || onlyRounds > DuelService.MAX_ROUNDS) {
+                    msg(ctx, "duel.bad-rounds", "max", DuelService.MAX_ROUNDS);
+                } else {
+                    new DuelMenu(player, target, onlyRounds).open();
+                }
+                return;
+            }
+            int rounds = 0;
+            if (args(ctx) > 2) {
+                Integer parsed = rounds(arg(ctx, 2));
+                if (parsed == null || parsed < 1 || parsed > DuelService.MAX_ROUNDS) {
+                    msg(ctx, "duel.bad-rounds", "max", DuelService.MAX_ROUNDS);
+                    return;
+                }
+                rounds = parsed;
+            }
             if (arg(ctx, 1).equalsIgnoreCase(Mode.CUSTOM_ID)) {
-                new DuelCustomKitMenu(player, target).open();
+                new DuelCustomKitMenu(player, target, rounds).open();
                 return;
             }
             Mode mode = mode(ctx, arg(ctx, 1));
             if (mode != null) {
-                plugin.getDuels().send(player, target, mode);
+                plugin.getDuels().send(player, target, mode, rounds);
             }
         }
 
@@ -66,8 +96,11 @@ public final class PlayerCommands {
                 case 2: {
                     List<String> options = new ArrayList<>(plugin.getModes().ids());
                     options.addAll(List.of(Mode.CUSTOM_ID, "neth_pot", "smp", "kart", "current_inv_same", "current_inv_different"));
+                    options.addAll(List.of("1", "3", "5"));
                     return filter(options, arg(ctx, 1));
                 }
+                case 3:
+                    return rounds(arg(ctx, 1)) == null ? filter(List.of("1", "3", "5", "7"), arg(ctx, 2)) : List.of();
                 default:
                     return List.of();
             }
