@@ -5,9 +5,11 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import org.bukkit.Material;
 import org.bukkit.potion.PotionEffect;
@@ -227,6 +229,58 @@ public final class ModeRegistry {
 
     public List<String> ids() {
         return new ArrayList<>(modes.keySet());
+    }
+
+    /**
+     * Every value an arena's types may hold, which {@code Arena.hosts} matches against: each
+     * enabled mode's map type (hosting every mode of that map type), {@code custom} (custom
+     * kit duels), then each enabled mode id (hosting just that mode).
+     */
+    public List<String> arenaTypes() {
+        Set<String> out = new LinkedHashSet<>();
+        for (Mode mode : modes.values()) {
+            out.add(mode.getMapType());
+        }
+        out.add(Mode.CUSTOM_ID);
+        out.addAll(modes.keySet());
+        return new ArrayList<>(out);
+    }
+
+    /**
+     * The stored form of the arena type {@code input}: a map type or {@code custom} as typed,
+     * a mode id or alias as the mode id, or null when no mode answers to it.
+     */
+    public String arenaType(String input) {
+        if (input == null || input.isEmpty()) {
+            return null;
+        }
+        String key = input.toLowerCase(Locale.ROOT);
+        if (key.equals(Mode.CUSTOM_ID)) {
+            return key;
+        }
+        for (Mode mode : modes.values()) {
+            if (mode.getMapType().equals(key)) {
+                return key;
+            }
+        }
+        Mode mode = get(key);
+        return mode == null ? null : mode.getId();
+    }
+
+    /** The enabled modes an arena typed {@code type} hosts; custom kit duels are not included. */
+    public List<Mode> hostedBy(String type) {
+        List<Mode> out = new ArrayList<>();
+        if (type == null) {
+            return out;
+        }
+        String key = type.toLowerCase(Locale.ROOT);
+        Mode named = get(key);
+        for (Mode mode : modes.values()) {
+            if (mode.getMapType().equals(key) || mode == named) {
+                out.add(mode);
+            }
+        }
+        return out;
     }
 
     /** Every built-in mode id, enabled or not. */

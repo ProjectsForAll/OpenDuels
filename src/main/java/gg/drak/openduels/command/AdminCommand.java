@@ -1,10 +1,12 @@
 package gg.drak.openduels.command;
 
+import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.arena.Arena;
 import gg.drak.openduels.arena.ArenaService;
 import gg.drak.openduels.kit.Kit;
 import gg.drak.openduels.match.Match;
 import gg.drak.openduels.mode.Mode;
+import gg.drak.openduels.mode.ModeRegistry;
 import gg.drak.openduels.util.Locations;
 import gg.drak.openduels.util.Tasks;
 import gg.drak.openduels.util.Text;
@@ -33,8 +35,7 @@ public final class AdminCommand extends DuelsCommand {
             "create", "delete", "set", "point", "region", "types", "voidy", "buildlimit", "save", "enable", "disable",
             "info", "list", "tp", "clone");
     private static final List<String> SET_POINTS = List.of("pos1", "pos2", "spawn1", "spawn2", "spectator");
-    private static final List<String> MAP_TYPES = List.of(
-            "flat", "terrain", "vanilla", "sumo", "spleef", "bridge", "bedfight", "bedrush", "custom");
+    private static final List<String> TYPE_OPERATIONS = List.of("add", "remove", "list");
 
     public AdminCommand() {
         super("openduels", null);
@@ -184,7 +185,9 @@ public final class AdminCommand extends DuelsCommand {
             msg(ctx, "admin.arena-unknown", "arena", name);
             return;
         }
-        if (arena.isInUse() && !List.of("info", "tp").contains(action)) {
+        boolean readOnly = List.of("info", "tp").contains(action)
+                || (action.equals("types") && a(ctx, 3).equalsIgnoreCase("list"));
+        if (arena.isInUse() && !readOnly) {
             msg(ctx, "admin.arena-in-use", "arena", arena.getName());
             return;
         }
@@ -234,21 +237,9 @@ public final class AdminCommand extends DuelsCommand {
                 msg(ctx, "admin.arena-point-set", "point", region + " " + corner, "arena", arena.getName());
                 break;
             }
-            case "types": {
-                if (n(ctx) < 4) {
-                    usage(ctx, "/duels admin arena types <arena> <types>");
-                    return;
-                }
-                arena.getTypes().clear();
-                for (String type : ctx.concatFrom(4).toLowerCase(Locale.ROOT).split("[,\\s]+")) {
-                    if (!type.isBlank()) {
-                        arena.getTypes().add(type.trim());
-                    }
-                }
-                arenas.save();
-                msg(ctx, "admin.arena-types-set", "arena", arena.getName(), "types", String.join(", ", arena.getTypes()));
+            case "types":
+                types(ctx, arena);
                 break;
-            }
             case "voidy": case "buildlimit": {
                 Integer value;
                 try {
@@ -267,7 +258,7 @@ public final class AdminCommand extends DuelsCommand {
                 break;
             }
             case "save": {
-                List<String> missing = new ArrayList<>(arena.missing("flat"));
+                List<String> missing = arena.missingBasics();
                 missing.removeIf(item -> item.startsWith("snapshot"));
                 if (!missing.isEmpty()) {
                     msg(ctx, "admin.arena-not-ready", "arena", arena.getName(), "missing", String.join(", ", missing));
@@ -288,7 +279,7 @@ public final class AdminCommand extends DuelsCommand {
             case "enable": case "disable": {
                 boolean enable = action.equals("enable");
                 if (enable && arena.getSnapshot() == null) {
-                    msg(ctx, "admin.arena-not-ready", "arena", arena.getName(), "missing", String.join(", ", arena.missing("flat")));
+                    msg(ctx, "admin.arena-not-ready", "arena", arena.getName(), "missing", String.join(", ", arena.missingBasics()));
                     return;
                 }
                 arena.setEnabled(enable);
@@ -359,7 +350,7 @@ public final class AdminCommand extends DuelsCommand {
             return;
         }
         if (source.getSnapshot() == null || source.getRegion() == null) {
-            msg(ctx, "admin.arena-not-ready", "arena", source.getName(), "missing", String.join(", ", source.missing("flat")));
+            msg(ctx, "admin.arena-not-ready", "arena", source.getName(), "missing", String.join(", ", source.missingBasics()));
             return;
         }
         int dx;
@@ -391,13 +382,80 @@ public final class AdminCommand extends DuelsCommand {
         if (!arena.getRegionCorners().isEmpty()) {
             parts.add("regions " + String.join("/", arena.getRegionCorners().keySet()));
         }
+        ModeRegistry modes = OpenDuels.getInstance().getModes();
         for (String type : arena.getTypes()) {
+            if (modes.arenaType(type) == null) {
+                parts.add(type + " matches no enabled kit");
+                continue;
+            }
             List<String> missing = arena.missing(type);
             if (!missing.isEmpty()) {
                 parts.add(type + " needs " + String.join("/", missing));
             }
         }
         return String.join(" | ", parts);
+    }
+
+    /** {@code /duels admin arena types <arena> <add|remove|list> (type)} */
+    private void types(CommandContext ctx, Arena arena) {
+        ModeRegistry modes = plugin.getModes();
+        String operation = a(ctx, 3).toLowerCase(Locale.ROOT);
+        String input = a(ctx, 4).toLowerCase(Locale.ROOT);
+        String valid = String.join(", ", modes.arenaTypes());
+        if (operation.equals("list")) {
+            msg(ctx, "admin.arena-types-list", "arena", arena.getName(), "types", typesText(arena), "valid", valid);
+            return;
+        }
+        if (!(operation.equals("add") || operation.equals("remove")) || input.isEmpty()) {
+            usage(ctx, "/duels admin arena types <arena> <add|remove|list> (type)");
+            return;
+        }
+        if (operation.equals("add")) {
+            String type = modes.arenaType(input);
+            if (type == null) {
+                msg(ctx, "admin.arena-type-invalid", "type", input, "valid", valid);
+                return;
+            }
+            if (!arena.getTypes().add(type)) {
+                msg(ctx, "admin.arena-type-already", "arena", arena.getName(), "type", type);
+                return;
+            }
+            plugin.getArenas().save();
+            msg(ctx, "admin.arena-type-added", "arena", arena.getName(), "type", type, "modes", hostedText(modes, type));
+            List<String> missing = arena.missing(type);
+            missing.removeAll(arena.missingBasics());
+            if (!missing.isEmpty()) {
+                msg(ctx, "admin.arena-type-needs", "arena", arena.getName(), "type", type, "missing", String.join(", ", missing));
+            }
+            return;
+        }
+        // Removal matches the stored text, so types no longer valid can still be removed.
+        String type = arena.getTypes().contains(input) ? input : modes.arenaType(input);
+        if (type == null || !arena.getTypes().remove(type)) {
+            msg(ctx, "admin.arena-type-not-set", "arena", arena.getName(), "type", input, "types", typesText(arena));
+            return;
+        }
+        plugin.getArenas().save();
+        msg(ctx, "admin.arena-type-removed", "arena", arena.getName(), "type", type, "types", typesText(arena));
+        if (arena.getTypes().isEmpty()) {
+            msg(ctx, "admin.arena-types-empty", "arena", arena.getName());
+        }
+    }
+
+    private static String typesText(Arena arena) {
+        return arena.getTypes().isEmpty() ? "none" : String.join(", ", arena.getTypes());
+    }
+
+    /** The ids of the modes {@code type} hosts, for confirmation messages. */
+    private static String hostedText(ModeRegistry modes, String type) {
+        List<String> ids = new ArrayList<>();
+        for (Mode mode : modes.hostedBy(type)) {
+            ids.add(mode.getId());
+        }
+        if (type.equals(Mode.CUSTOM_ID) || type.equals("flat")) {
+            ids.add("custom kits");
+        }
+        return ids.isEmpty() ? "none" : String.join(", ", ids);
     }
 
     // ---- kits ---------------------------------------------------------------------------
@@ -509,13 +567,23 @@ public final class AdminCommand extends DuelsCommand {
                 case "region":
                     return filter(List.of("goal1", "goal2"), a(ctx, 3));
                 case "types":
-                    return filter(MAP_TYPES, a(ctx, 3));
+                    return filter(TYPE_OPERATIONS, a(ctx, 3));
                 default:
                     return List.of();
             }
         }
         if (count == 5 && action.equals("region")) {
             return filter(List.of("pos1", "pos2"), a(ctx, 4));
+        }
+        if (count == 5 && action.equals("types")) {
+            String operation = a(ctx, 3).toLowerCase(Locale.ROOT);
+            if (operation.equals("add")) {
+                return filter(plugin.getModes().arenaTypes(), a(ctx, 4));
+            }
+            Arena arena = plugin.getArenas().get(a(ctx, 2));
+            if (operation.equals("remove") && arena != null) {
+                return filter(new ArrayList<>(arena.getTypes()), a(ctx, 4));
+            }
         }
         return List.of();
     }

@@ -134,7 +134,14 @@ public final class Messages extends SimpleConfiguration {
         d("admin.arena-unknown", "{prefix}<red>No arena named <white>{arena}</white>.");
         d("admin.arena-deleted", "{prefix}<gray>Deleted arena <white>{arena}</white><gray>.");
         d("admin.arena-point-set", "{prefix}<green>Set <white>{point}</white> <green>for <white>{arena}</white><green>.");
-        d("admin.arena-types-set", "{prefix}<green>Arena <white>{arena}</white> <green>now hosts: <white>{types}</white>");
+        d("admin.arena-types-list", "{prefix}<gray>Arena <white>{arena}</white> <gray>hosts: <white>{types}</white><newline><gray>Valid types: <white>{valid}</white>");
+        d("admin.arena-type-added", "{prefix}<green>Arena <white>{arena}</white> <green>now hosts <white>{type}</white><green>: <white>{modes}</white>");
+        d("admin.arena-type-removed", "{prefix}<yellow>Arena <white>{arena}</white> <yellow>no longer hosts <white>{type}</white><yellow>. Types: <white>{types}</white>");
+        d("admin.arena-type-already", "{prefix}<red>Arena <white>{arena}</white> already hosts <white>{type}</white>.");
+        d("admin.arena-type-not-set", "{prefix}<red>Arena <white>{arena}</white> does not host <white>{type}</white>. Types: <white>{types}</white>");
+        d("admin.arena-type-invalid", "{prefix}<red>Unknown arena type <white>{type}</white>. Valid types: <white>{valid}</white>");
+        d("admin.arena-type-needs", "{prefix}<yellow>For <white>{type}</white><yellow>, <white>{arena}</white> <yellow>still needs: <white>{missing}</white>");
+        d("admin.arena-types-empty", "{prefix}<yellow>Arena <white>{arena}</white> <yellow>has no types left, so no kit can use it.");
         d("admin.arena-saved", "{prefix}<green>Saved a snapshot of <white>{arena}</white> <green>({blocks} blocks). It is now <white>{state}</white><green>.");
         d("admin.arena-not-ready", "{prefix}<red>Arena <white>{arena}</white> is missing: <white>{missing}</white>");
         d("admin.arena-in-use", "{prefix}<red>Arena <white>{arena}</white> is in use.");
@@ -155,7 +162,7 @@ public final class Messages extends SimpleConfiguration {
                 "<yellow>/duels admin arena set <arena> <point></yellow> <gray>Set pos1, pos2, spawn1, spawn2, spectator",
                 "<yellow>/duels admin arena point <arena> <point></yellow> <gray>Set a named point (bed1, checkpoint1...)",
                 "<yellow>/duels admin arena region <arena> <region> <pos1|pos2></yellow> <gray>Set a named region corner (goal1, goal2)",
-                "<yellow>/duels admin arena types <arena> <types></yellow> <gray>Comma separated map types",
+                "<yellow>/duels admin arena types <arena> <add|remove|list> (type)</yellow> <gray>Map types or kits the arena hosts",
                 "<yellow>/duels admin arena voidy|buildlimit <arena> (y)</yellow> <gray>Override the void or build height",
                 "<yellow>/duels admin arena save <arena></yellow> <gray>Snapshot the arena blocks",
                 "<yellow>/duels admin arena clone <arena> <new name> <dx> <dz></yellow> <gray>Copy an arena",
