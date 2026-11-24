@@ -14,6 +14,7 @@ import com.gmail.nossr50.events.skills.rupture.McMMOEntityDamageByRuptureEvent;
 import com.gmail.nossr50.events.skills.secondaryabilities.SubSkillEvent;
 import com.gmail.nossr50.events.skills.unarmed.McMMOPlayerDisarmEvent;
 import com.gmail.nossr50.util.player.UserManager;
+import com.gmail.nossr50.util.skills.SkillUtils;
 import gg.drak.openduels.OpenDuels;
 import java.util.LinkedHashSet;
 import java.util.Locale;
@@ -58,6 +59,21 @@ final class McMMOHook implements DuelHook, Listener {
     @Override
     public String name() {
         return "mcMMO";
+    }
+
+    /**
+     * Super Breaker and Giga Drill Breaker raise the efficiency of the held tool until the
+     * ability ends. mcMMO strips it from whatever inventory the player holds then, which would
+     * be a kit, so the boost is taken off and the ability ended before the real tool is saved.
+     */
+    @Override
+    public void beforeStash(Player player) {
+        SkillUtils.removeAbilityBoostsFromInventory(player);
+        McMMOPlayer mmo = UserManager.getPlayer(player);
+        if (mmo != null) {
+            mmo.resetAbilityMode();
+            mmo.resetToolPrepMode();
+        }
     }
 
     @Override

@@ -63,6 +63,7 @@ public final class StashService {
             // inventory, so it is what gets saved now.
             delete(existing);
         }
+        plugin.getHooks().beforeStash(player);
         player.closeInventory();
         if (player.isInsideVehicle()) {
             player.leaveVehicle();

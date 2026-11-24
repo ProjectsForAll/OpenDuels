@@ -11,6 +11,13 @@ interface DuelHook {
     /** The other plugin's name, for log messages. */
     String name();
 
+    /**
+     * Called just before any player's survival state is stashed, to take temporary effects off
+     * items that would otherwise be saved with them.
+     */
+    default void beforeStash(Player player) {
+    }
+
     /** Called once the fighter's survival state is stashed, before they enter the arena. */
     void suppress(Player player);
 

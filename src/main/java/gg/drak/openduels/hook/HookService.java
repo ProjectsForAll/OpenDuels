@@ -55,6 +55,17 @@ public final class HookService implements Listener {
         plugin.logInfo("Hooked into " + hook.name() + ": its features are off for players in a duel.");
     }
 
+    /** Cleans the items about to be stashed for a match, spectating or a kit editor. */
+    public void beforeStash(Player player) {
+        for (DuelHook hook : hooks) {
+            try {
+                hook.beforeStash(player);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not prepare " + player.getName() + "'s items for " + hook.name() + ".", exception);
+            }
+        }
+    }
+
     /** Puts a fighter on even terms before their first round. */
     public void suppress(Player player) {
         player.setWalkSpeed(WALK_SPEED);
