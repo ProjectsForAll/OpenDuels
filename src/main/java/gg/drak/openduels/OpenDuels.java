@@ -81,6 +81,7 @@ public final class OpenDuels extends BetterPlugin {
         registerListener(new SurvivalGuard(this));
         registerListener(editors);
         registerListener(new MatchListener(this));
+        registerListener(arenas.drops());
 
         new PlayerCommands.Duel();
         new PlayerCommands.Accept();

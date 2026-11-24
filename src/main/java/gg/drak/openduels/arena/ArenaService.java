@@ -40,11 +40,13 @@ public final class ArenaService {
     private final File file;
     private final File snapshots;
     private final Map<String, Arena> arenas = new ConcurrentHashMap<>();
+    private final ArenaDrops drops;
 
     public ArenaService(OpenDuels plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "arenas.yml");
         this.snapshots = new File(plugin.getDataFolder(), "arenas");
+        this.drops = new ArenaDrops(plugin);
         load();
     }
 
@@ -294,6 +296,7 @@ public final class ArenaService {
         }
         Arena chosen = free.get(ThreadLocalRandom.current().nextInt(free.size()));
         chosen.setInUse(true);
+        drops.begin(chosen);
         return chosen;
     }
 
@@ -337,7 +340,14 @@ public final class ArenaService {
         }
     }
 
+    /** Tags items dropped during matches; registered as a listener by the plugin. */
+    public ArenaDrops drops() {
+        return drops;
+    }
+
+    /** Removes the arena's match drops wherever they landed, then other leftovers inside the region. */
     public void clearEntities(Arena arena) {
+        drops.clear(arena);
         World world = arena.world();
         if (world == null || arena.getRegion() == null) {
             return;
