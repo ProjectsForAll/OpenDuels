@@ -71,7 +71,8 @@ public abstract class DuelsCommand extends SimplifiedCommand {
 
     /** The sending player, or null after telling a console sender it must be a player. */
     protected Player player(CommandContext ctx) {
-        if (ctx.getCommandSender() instanceof Player player) {
+        Player player = ctx.getCommandSender() instanceof Player ? (Player) ctx.getCommandSender() : null;
+        if (player != null) {
             return player;
         }
         msg(ctx, "general.players-only");

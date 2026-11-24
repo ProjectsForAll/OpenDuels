@@ -127,20 +127,26 @@ public final class ProfileService implements Listener {
     private void leaveEverything(Player player, Profile profile) {
         Match match = profile.getMatch();
         switch (profile.getState()) {
-            case MATCH -> {
+            case MATCH: {
                 if (match != null) {
                     match.forfeit(player);
                 }
+                break;
             }
-            case SPECTATING -> {
+            case SPECTATING: {
                 if (match != null) {
                     match.removeSpectator(player);
                 }
+                break;
             }
-            case QUEUED -> plugin.getQueues().leave(player, false);
-            case EDITING -> plugin.getEditors().cancel(player, false);
-            default -> {
-            }
+            case QUEUED:
+                plugin.getQueues().leave(player, false);
+                break;
+            case EDITING:
+                plugin.getEditors().cancel(player, false);
+                break;
+            default:
+                break;
         }
         plugin.getDuels().clear(player);
         profile.clearActivity();

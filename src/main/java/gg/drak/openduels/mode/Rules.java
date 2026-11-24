@@ -143,21 +143,47 @@ public final class Rules {
     public void set(String key, String value) {
         try {
             switch (key) {
-                case "rounds" -> rounds = clamp(Integer.parseInt(value), 1, 15);
-                case "fall-damage" -> fallDamage = Boolean.parseBoolean(value);
-                case "natural-regen" -> naturalRegen = Boolean.parseBoolean(value);
-                case "break-blocks" -> breakBlocks = Boolean.parseBoolean(value);
-                case "place-blocks" -> placeBlocks = Boolean.parseBoolean(value);
-                case "drop-items" -> dropItems = Boolean.parseBoolean(value);
-                case "hunger" -> hunger = Boolean.parseBoolean(value);
-                case "starting-saturation" -> startingSaturation = clamp(Integer.parseInt(value), -1, 20);
-                case "hit-delay" -> hitDelay = clamp(Integer.parseInt(value), 0, 40);
-                case "countdown-seconds" -> countdownSeconds = clamp(Integer.parseInt(value), 0, 30);
-                case "countdown-freeze" -> countdownFreeze = Boolean.parseBoolean(value);
-                case "max-health" -> maxHealth = clamp(Integer.parseInt(value), 1, 100);
-                case "time-limit-seconds" -> timeLimitSeconds = clamp(Integer.parseInt(value), 0, 7200);
-                default -> {
-                }
+                case "rounds":
+                    rounds = clamp(Integer.parseInt(value), 1, 15);
+                    break;
+                case "fall-damage":
+                    fallDamage = Boolean.parseBoolean(value);
+                    break;
+                case "natural-regen":
+                    naturalRegen = Boolean.parseBoolean(value);
+                    break;
+                case "break-blocks":
+                    breakBlocks = Boolean.parseBoolean(value);
+                    break;
+                case "place-blocks":
+                    placeBlocks = Boolean.parseBoolean(value);
+                    break;
+                case "drop-items":
+                    dropItems = Boolean.parseBoolean(value);
+                    break;
+                case "hunger":
+                    hunger = Boolean.parseBoolean(value);
+                    break;
+                case "starting-saturation":
+                    startingSaturation = clamp(Integer.parseInt(value), -1, 20);
+                    break;
+                case "hit-delay":
+                    hitDelay = clamp(Integer.parseInt(value), 0, 40);
+                    break;
+                case "countdown-seconds":
+                    countdownSeconds = clamp(Integer.parseInt(value), 0, 30);
+                    break;
+                case "countdown-freeze":
+                    countdownFreeze = Boolean.parseBoolean(value);
+                    break;
+                case "max-health":
+                    maxHealth = clamp(Integer.parseInt(value), 1, 100);
+                    break;
+                case "time-limit-seconds":
+                    timeLimitSeconds = clamp(Integer.parseInt(value), 0, 7200);
+                    break;
+                default:
+                    break;
             }
         } catch (NumberFormatException ignored) {
             // An unreadable number keeps the current value.

@@ -38,14 +38,14 @@ public final class Placeholders {
             return top(plugin, params.substring(4));
         }
         switch (params) {
-            case "queued" -> {
+            case "queued": {
                 return String.valueOf(plugin.getQueues().total());
             }
-            case "playing" -> {
+            case "playing": {
                 return String.valueOf(plugin.getMatches().playing(null));
             }
-            default -> {
-            }
+            default:
+                break;
         }
         if (params.startsWith("queued_ranked_")) {
             return String.valueOf(plugin.getQueues().count(params.substring("queued_ranked_".length()), true));
@@ -63,29 +63,29 @@ public final class Placeholders {
         }
         Match match = profile.getMatch();
         switch (params) {
-            case "state" -> {
+            case "state": {
                 return profile.getState().name().toLowerCase(Locale.ROOT);
             }
-            case "in_match" -> {
+            case "in_match": {
                 return String.valueOf(match != null && match.sideOf(profile.getUuid()) >= 0);
             }
-            case "in_queue" -> {
+            case "in_queue": {
                 return String.valueOf(profile.getQueue() != null);
             }
-            case "opponent" -> {
+            case "opponent": {
                 if (match == null || match.sideOf(profile.getUuid()) < 0) {
                     return "";
                 }
                 return match.getNames()[1 - match.sideOf(profile.getUuid())];
             }
-            case "match_kit" -> {
+            case "match_kit": {
                 return match == null ? "" : Text.strip(match.getMode().getDisplayName());
             }
-            case "match_arena" -> {
+            case "match_arena": {
                 return match == null ? "" : match.getArena().getName();
             }
-            default -> {
-            }
+            default:
+                break;
         }
         return stat(profile, params);
     }
@@ -100,11 +100,14 @@ public final class Placeholders {
                 if (row == null) {
                     return "0";
                 }
-                return switch (name) {
-                    case "kdr" -> row.killDeathRatio();
-                    case "wlr" -> row.winLossRatio();
-                    default -> String.valueOf(row.games());
-                };
+                switch (name) {
+                    case "kdr":
+                        return row.killDeathRatio();
+                    case "wlr":
+                        return row.winLossRatio();
+                    default:
+                        return String.valueOf(row.games());
+                }
             }
         }
         StatType type = null;

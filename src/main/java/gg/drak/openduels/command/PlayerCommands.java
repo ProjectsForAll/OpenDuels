@@ -55,11 +55,14 @@ public final class PlayerCommands {
 
         @Override
         protected List<String> complete(CommandContext ctx) {
-            return switch (args(ctx)) {
-                case 1 -> onlineNames(arg(ctx, 0));
-                case 2 -> modeIds(arg(ctx, 1));
-                default -> List.of();
-            };
+            switch (args(ctx)) {
+                case 1:
+                    return onlineNames(arg(ctx, 0));
+                case 2:
+                    return modeIds(arg(ctx, 1));
+                default:
+                    return List.of();
+            }
         }
     }
 
@@ -79,7 +82,8 @@ public final class PlayerCommands {
 
         @Override
         protected List<String> complete(CommandContext ctx) {
-            return args(ctx) == 1 && ctx.getCommandSender() instanceof Player player
+            Player player = ctx.getCommandSender() instanceof Player ? (Player) ctx.getCommandSender() : null;
+            return args(ctx) == 1 && player != null
                     ? filter(plugin.getDuels().senders(player), arg(ctx, 0)) : List.of();
         }
     }
@@ -100,7 +104,8 @@ public final class PlayerCommands {
 
         @Override
         protected List<String> complete(CommandContext ctx) {
-            return args(ctx) == 1 && ctx.getCommandSender() instanceof Player player
+            Player player = ctx.getCommandSender() instanceof Player ? (Player) ctx.getCommandSender() : null;
+            return args(ctx) == 1 && player != null
                     ? filter(plugin.getDuels().senders(player), arg(ctx, 0)) : List.of();
         }
     }
@@ -159,22 +164,30 @@ public final class PlayerCommands {
             }
             Match match = profile.getMatch();
             switch (profile.getState()) {
-                case QUEUED -> plugin.getQueues().leave(player, true);
-                case EDITING -> plugin.getEditors().cancel(player, true);
-                case SPECTATING -> {
+                case QUEUED:
+                    plugin.getQueues().leave(player, true);
+                    break;
+                case EDITING:
+                    plugin.getEditors().cancel(player, true);
+                    break;
+                case SPECTATING: {
                     if (match != null) {
                         match.removeSpectator(player);
                     }
                     plugin.getLobby().send(player);
                     msg(ctx, "spectate.stopped");
+                    break;
                 }
-                case MATCH -> {
+                case MATCH: {
                     if (match != null) {
                         match.forfeit(player);
                     }
                     plugin.getLobby().send(player);
+                    break;
                 }
-                default -> msg(ctx, "queue.not-queued");
+                default:
+                    msg(ctx, "queue.not-queued");
+                    break;
             }
         }
     }
@@ -323,14 +336,21 @@ public final class PlayerCommands {
                 return;
             }
             switch (arg(ctx, 0).toLowerCase(java.util.Locale.ROOT)) {
-                case "save" -> plugin.getEditors().save(player);
-                case "reset" -> plugin.getEditors().reset(player);
-                case "cancel" -> plugin.getEditors().cancel(player, true);
-                default -> {
+                case "save":
+                    plugin.getEditors().save(player);
+                    break;
+                case "reset":
+                    plugin.getEditors().reset(player);
+                    break;
+                case "cancel":
+                    plugin.getEditors().cancel(player, true);
+                    break;
+                default: {
                     Mode mode = mode(ctx, arg(ctx, 0));
                     if (mode != null) {
                         plugin.getEditors().startLayout(player, mode);
                     }
+                    break;
                 }
             }
         }

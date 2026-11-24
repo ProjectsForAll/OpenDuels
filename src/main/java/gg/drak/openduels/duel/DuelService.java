@@ -190,7 +190,15 @@ public final class DuelService {
         }
     }
 
-    private record Request(UUID sender, String senderName, UUID target, Mode mode, long expiresAt) {
+    @lombok.Value
+    @lombok.experimental.Accessors(fluent = true)
+    private static final class Request {
+        private final UUID sender;
+        private final String senderName;
+        private final UUID target;
+        private final Mode mode;
+        private final long expiresAt;
+
         boolean expired() {
             return System.currentTimeMillis() > expiresAt;
         }

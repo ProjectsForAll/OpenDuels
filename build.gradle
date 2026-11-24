@@ -21,7 +21,9 @@ def libs = [
         mongo : '5.13.0',
 ]
 
-// Paper 26.x servers run on Java 25, and paper-api 26.x ships Java 25 class files.
+// paper-api 26.x ships Java 25 class files, which only a JDK 25 javac can read, so the
+// toolchain is 25. The plugin itself is compiled for Java 11 (`options.release`), the same
+// language level as BukkitOfUtils: no records, switch expressions or instanceof patterns.
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(25)
@@ -61,9 +63,16 @@ dependencies {
     compileOnly "org.mongodb:mongodb-driver-sync:${libs.mongo}"
 }
 
+// paper-api declares Java 25 as its minimum; this lets a Java 11 compile resolve it anyway.
+configurations.named('compileClasspath') {
+    attributes {
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 25)
+    }
+}
+
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 25
+    options.release = 11
     options.compilerArgs += ['-Xlint:deprecation']
 }
 

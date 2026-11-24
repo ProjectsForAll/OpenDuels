@@ -138,15 +138,29 @@ public final class LobbyService implements Listener {
 
     private void run(Player player, String action) {
         switch (action) {
-            case "unranked" -> new QueueMenu(player, false).open();
-            case "ranked" -> new QueueMenu(player, true).open();
-            case "kit-editor" -> new KitEditorMenu(player).open();
-            case "custom-kits" -> new CustomKitsMenu(player).open();
-            case "stats" -> new StatsMenu(player, player.getName(), plugin.getProfiles().get(player).getStats()).open();
-            case "leaderboards" -> new LeaderboardMenu(player, null, null).open();
-            case "leave-queue" -> plugin.getQueues().leave(player, true);
-            default -> {
-            }
+            case "unranked":
+                new QueueMenu(player, false).open();
+                break;
+            case "ranked":
+                new QueueMenu(player, true).open();
+                break;
+            case "kit-editor":
+                new KitEditorMenu(player).open();
+                break;
+            case "custom-kits":
+                new CustomKitsMenu(player).open();
+                break;
+            case "stats":
+                new StatsMenu(player, player.getName(), plugin.getProfiles().get(player).getStats()).open();
+                break;
+            case "leaderboards":
+                new LeaderboardMenu(player, null, null).open();
+                break;
+            case "leave-queue":
+                plugin.getQueues().leave(player, true);
+                break;
+            default:
+                break;
         }
     }
 
@@ -186,7 +200,8 @@ public final class LobbyService implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && protect(player)) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null && protect(player)) {
             event.setCancelled(true);
             if (event.getCause() == EntityDamageEvent.DamageCause.VOID) {
                 toSpawn(player);
@@ -196,7 +211,8 @@ public final class LobbyService implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFood(FoodLevelChangeEvent event) {
-        if (event.getEntity() instanceof Player player && protect(player)) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null && protect(player)) {
             event.setCancelled(true);
         }
     }
@@ -210,14 +226,16 @@ public final class LobbyService implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
-        if (event.getEntity() instanceof Player player && protect(player) && !builder(player)) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null && protect(player) && !builder(player)) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onClick(InventoryClickEvent event) {
-        if (event.getWhoClicked() instanceof Player player && protect(player) && !builder(player)
+        Player player = event.getWhoClicked() instanceof Player ? (Player) event.getWhoClicked() : null;
+        if (player != null && protect(player) && !builder(player)
                 && event.getClickedInventory() == player.getInventory()) {
             event.setCancelled(true);
         }

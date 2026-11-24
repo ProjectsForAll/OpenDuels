@@ -3,7 +3,6 @@ package gg.drak.openduels.kit;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.Base64;
-import java.util.HexFormat;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -153,7 +152,12 @@ public final class Kit {
         }
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            cached = HexFormat.of().formatHex(digest.digest(toBytes())).substring(0, 32);
+            byte[] hash = digest.digest(toBytes());
+            StringBuilder hex = new StringBuilder(32);
+            for (int i = 0; i < 16; i++) {
+                hex.append(Character.forDigit((hash[i] >> 4) & 0xF, 16)).append(Character.forDigit(hash[i] & 0xF, 16));
+            }
+            cached = hex.toString();
             fingerprint = cached;
             return cached;
         } catch (NoSuchAlgorithmException exception) {

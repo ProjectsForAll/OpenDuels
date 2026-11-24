@@ -31,15 +31,24 @@ public final class PlayerStats {
     }
 
     public int get(StatType type) {
-        return switch (type) {
-            case WINS -> wins;
-            case LOSSES -> losses;
-            case KILLS -> kills;
-            case DEATHS -> deaths;
-            case ELO -> elo;
-            case STREAK -> streak;
-            case BEST_STREAK -> bestStreak;
-        };
+        switch (type) {
+            case WINS:
+                return wins;
+            case LOSSES:
+                return losses;
+            case KILLS:
+                return kills;
+            case DEATHS:
+                return deaths;
+            case ELO:
+                return elo;
+            case STREAK:
+                return streak;
+            case BEST_STREAK:
+                return bestStreak;
+            default:
+                throw new IllegalArgumentException(String.valueOf(type));
+        }
     }
 
     public void recordWin() {

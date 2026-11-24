@@ -114,6 +114,7 @@ public final class ModeRegistry {
     private final ModesConfig config;
     private final Map<String, Mode> modes = new LinkedHashMap<>();
 
+
     public ModeRegistry(ModesConfig config) {
         this.config = config;
         reload();
@@ -207,6 +208,14 @@ public final class ModeRegistry {
         return new Definition(id, name, icon, mapType, type, rules);
     }
 
-    private record Definition(String id, String name, Material icon, String mapType, MatchType type, Consumer<Rules> rules) {
+    @lombok.Value
+    @lombok.experimental.Accessors(fluent = true)
+    private static final class Definition {
+        private final String id;
+        private final String name;
+        private final Material icon;
+        private final String mapType;
+        private final MatchType type;
+        private final Consumer<Rules> rules;
     }
 }

@@ -47,7 +47,7 @@ public class Text {
         String out = template;
         for (int i = 0; i + 1 < placeholders.length; i += 2) {
             Object value = placeholders[i + 1];
-            String text = value instanceof Raw raw ? raw.text() : MINI.escapeTags(String.valueOf(value));
+            String text = value instanceof Raw ? ((Raw) value).text() : MINI.escapeTags(String.valueOf(value));
             out = out.replace("{" + placeholders[i] + "}", text);
         }
         return out;
@@ -78,7 +78,7 @@ public class Text {
             if (word.isEmpty()) {
                 continue;
             }
-            if (!out.isEmpty()) {
+            if (out.length() > 0) {
                 out.append(' ');
             }
             out.append(Character.toUpperCase(word.charAt(0))).append(word.substring(1));
@@ -87,7 +87,10 @@ public class Text {
     }
 
     /** A placeholder value already in MiniMessage form, inserted without escaping. */
-    public record Raw(String text) {
+    @lombok.Value
+    @lombok.experimental.Accessors(fluent = true)
+    public static final class Raw {
+        private final String text;
     }
 
     public static Raw raw(String miniMessage) {

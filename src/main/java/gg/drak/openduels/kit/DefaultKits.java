@@ -23,24 +23,40 @@ import org.bukkit.potion.PotionType;
 @UtilityClass
 public class DefaultKits {
     public static Kit get(String modeId) {
-        return switch (modeId) {
-            case "sword" -> sword();
-            case "mace" -> mace();
-            case "spear-elytra" -> spearElytra();
-            case "spear-mace" -> spearMace();
-            case "vanilla" -> vanilla();
-            case "uhc" -> uhc();
-            case "axe" -> axe();
-            case "diamond-potion" -> diamondPotion();
-            case "bedfight", "bedrush" -> bedFight();
-            case "boxing" -> boxing();
-            case "bridge" -> bridge();
-            case "cart" -> cart();
-            case "netherite-smp" -> netheriteSmp();
-            case "netherite-potion" -> netheritePotion();
-            case "spleef" -> spleef();
-            default -> new Builder().build();
-        };
+        switch (modeId) {
+            case "sword":
+                return sword();
+            case "mace":
+                return mace();
+            case "spear-elytra":
+                return spearElytra();
+            case "spear-mace":
+                return spearMace();
+            case "vanilla":
+                return vanilla();
+            case "uhc":
+                return uhc();
+            case "axe":
+                return axe();
+            case "diamond-potion":
+                return diamondPotion();
+            case "bedfight": case "bedrush":
+                return bedFight();
+            case "boxing":
+                return boxing();
+            case "bridge":
+                return bridge();
+            case "cart":
+                return cart();
+            case "netherite-smp":
+                return netheriteSmp();
+            case "netherite-potion":
+                return netheritePotion();
+            case "spleef":
+                return spleef();
+            default:
+                return new Builder().build();
+        }
     }
 
     // ---- kits ---------------------------------------------------------------------------

@@ -5,7 +5,17 @@ import org.bukkit.World;
 import org.bukkit.util.BoundingBox;
 
 /** An inclusive block box in one world. */
-public record Cuboid(String world, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+@lombok.Value
+@lombok.experimental.Accessors(fluent = true)
+public final class Cuboid {
+    private final String world;
+    private final int minX;
+    private final int minY;
+    private final int minZ;
+    private final int maxX;
+    private final int maxY;
+    private final int maxZ;
+
     public static Cuboid of(Location a, Location b) {
         return new Cuboid(a.getWorld().getName(),
                 Math.min(a.getBlockX(), b.getBlockX()), Math.min(a.getBlockY(), b.getBlockY()), Math.min(a.getBlockZ(), b.getBlockZ()),

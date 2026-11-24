@@ -45,11 +45,17 @@ public final class DataService {
     public void start() {
         MainConfig config = plugin.getMainConfig();
         String type = config.storageType().toLowerCase(Locale.ROOT);
-        storage = switch (type) {
-            case "mysql", "mariadb" -> new SqlStorage(true, config, plugin.getDataFolder());
-            case "mongo", "mongodb" -> new MongoStorage(config);
-            default -> new SqlStorage(false, config, plugin.getDataFolder());
-        };
+        switch (type) {
+            case "mysql": case "mariadb":
+                storage = new SqlStorage(true, config, plugin.getDataFolder());
+                break;
+            case "mongo": case "mongodb":
+                storage = new MongoStorage(config);
+                break;
+            default:
+                storage = new SqlStorage(false, config, plugin.getDataFolder());
+                break;
+        }
         try {
             storage.init();
             available = true;

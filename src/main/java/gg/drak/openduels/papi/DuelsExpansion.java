@@ -20,8 +20,8 @@ final class DuelsExpansion extends BetterExpansion {
     }
 
     static void remove(Object expansion) {
-        if (expansion instanceof DuelsExpansion own) {
-            own.unregister();
+        if (expansion instanceof DuelsExpansion) {
+            ((DuelsExpansion) expansion).unregister();
         }
     }
 

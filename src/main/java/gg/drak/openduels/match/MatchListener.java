@@ -63,16 +63,16 @@ public final class MatchListener implements Listener {
     /** The player attacking, through a projectile, TNT or a detonated crystal if need be. */
     static Player attacker(EntityDamageEvent event) {
         Entity causing = event.getDamageSource().getCausingEntity();
-        if (causing instanceof Player player) {
-            return player;
+        if (causing instanceof Player) {
+            return (Player) causing;
         }
-        if (event instanceof EntityDamageByEntityEvent byEntity) {
-            Entity damager = byEntity.getDamager();
-            if (damager instanceof Player player) {
-                return player;
+        if (event instanceof EntityDamageByEntityEvent) {
+            Entity damager = ((EntityDamageByEntityEvent) event).getDamager();
+            if (damager instanceof Player) {
+                return (Player) damager;
             }
-            if (damager instanceof Projectile projectile && projectile.getShooter() instanceof Player player) {
-                return player;
+            if (damager instanceof Projectile && ((Projectile) damager).getShooter() instanceof Player) {
+                return (Player) ((Projectile) damager).getShooter();
             }
         }
         return null;
@@ -139,7 +139,8 @@ public final class MatchListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
         Player attacker = attacker(event);
-        if (!(event.getEntity() instanceof Player victim)) {
+        Player victim = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (victim == null) {
             return;
         }
         Match match = plugin.getMatches().involved(victim);
@@ -210,7 +211,8 @@ public final class MatchListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFood(FoodLevelChangeEvent event) {
-        if (event.getEntity() instanceof Player player) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null) {
             Match match = fighting(player);
             if (match != null && !match.getRules().isHunger() && event.getFoodLevel() < player.getFoodLevel()) {
                 event.setCancelled(true);
@@ -220,7 +222,8 @@ public final class MatchListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onRegain(EntityRegainHealthEvent event) {
-        if (!(event.getEntity() instanceof Player player)) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player == null) {
             return;
         }
         Match match = fighting(player);
@@ -279,7 +282,8 @@ public final class MatchListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onLaunch(ProjectileLaunchEvent event) {
-        if (event.getEntity().getShooter() instanceof Player player) {
+        Player player = event.getEntity().getShooter() instanceof Player ? (Player) event.getEntity().getShooter() : null;
+        if (player != null) {
             Match match = fighting(player);
             if (match != null && (match.getState() != MatchState.FIGHTING || match.isDead(player))) {
                 event.setCancelled(true);
@@ -289,7 +293,8 @@ public final class MatchListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
-        if (event.getPlayer() instanceof Player player && event.getInventory().getType() == InventoryType.ENDER_CHEST
+        Player player = event.getPlayer() instanceof Player ? (Player) event.getPlayer() : null;
+        if (player != null && event.getInventory().getType() == InventoryType.ENDER_CHEST
                 && plugin.getMatches().involved(player) != null) {
             event.setCancelled(true);
         }

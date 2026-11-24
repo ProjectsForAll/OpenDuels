@@ -38,7 +38,7 @@ public final class CustomKitCommand extends DuelsCommand {
             return;
         }
         switch (arg(ctx, 0).toLowerCase(Locale.ROOT)) {
-            case "create" -> {
+            case "create": {
                 int slot = plugin.getEditors().freeSlot(profile);
                 if (slot < 0) {
                     msg(ctx, "editor.custom-limit", "max", plugin.getMainConfig().maxCustomKits());
@@ -50,20 +50,23 @@ public final class CustomKitCommand extends DuelsCommand {
                     return;
                 }
                 plugin.getEditors().startCustom(player, slot, name);
+                break;
             }
-            case "edit" -> {
+            case "edit": {
                 CustomKit kit = kit(ctx, profile);
                 if (kit != null) {
                     plugin.getEditors().startCustom(player, kit.getSlot(), kit.getName());
                 }
+                break;
             }
-            case "rules", "settings" -> {
+            case "rules": case "settings": {
                 CustomKit kit = kit(ctx, profile);
                 if (kit != null) {
                     new CustomKitSettingsMenu(player, kit).open();
                 }
+                break;
             }
-            case "rename" -> {
+            case "rename": {
                 CustomKit kit = kit(ctx, profile);
                 if (kit == null) {
                     return;
@@ -76,24 +79,33 @@ public final class CustomKitCommand extends DuelsCommand {
                 kit.setName(name);
                 plugin.getProfiles().saveCustomKit(profile, kit);
                 msg(ctx, "editor.custom-renamed", "name", name);
+                break;
             }
-            case "delete" -> {
+            case "delete": {
                 CustomKit kit = kit(ctx, profile);
                 if (kit != null) {
                     plugin.getProfiles().deleteCustomKit(profile, kit);
                     msg(ctx, "editor.custom-deleted", "name", kit.getName());
                 }
+                break;
             }
-            case "palette" -> {
+            case "palette": {
                 if (plugin.getEditors().isBuildingCustom(player)) {
                     new PaletteMenu(player).open();
                 } else {
                     msg(ctx, "editor.not-editing");
                 }
+                break;
             }
-            case "save" -> plugin.getEditors().save(player);
-            case "cancel" -> plugin.getEditors().cancel(player, true);
-            default -> usage(ctx, USAGE);
+            case "save":
+                plugin.getEditors().save(player);
+                break;
+            case "cancel":
+                plugin.getEditors().cancel(player, true);
+                break;
+            default:
+                usage(ctx, USAGE);
+                break;
         }
     }
 
@@ -117,7 +129,8 @@ public final class CustomKitCommand extends DuelsCommand {
         if (args(ctx) == 1) {
             return filter(List.of("create", "edit", "rules", "rename", "delete", "palette", "save", "cancel"), arg(ctx, 0));
         }
-        if (args(ctx) == 2 && ctx.getCommandSender() instanceof Player player
+        Player player = ctx.getCommandSender() instanceof Player ? (Player) ctx.getCommandSender() : null;
+        if (args(ctx) == 2 && player != null
                 && List.of("edit", "rules", "rename", "delete").contains(arg(ctx, 0).toLowerCase(Locale.ROOT))) {
             Profile profile = plugin.getProfiles().get(player);
             List<String> slots = new ArrayList<>();

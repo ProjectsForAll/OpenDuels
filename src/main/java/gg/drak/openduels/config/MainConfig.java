@@ -146,50 +146,81 @@ public final class MainConfig extends SimpleConfiguration {
     }
 
     public int lobbyItemSlot(String item) {
-        return getOrSetDefault("lobby.items." + item + ".slot", switch (item) {
-            case "unranked" -> 0;
-            case "ranked" -> 1;
-            case "kit-editor" -> 4;
-            case "custom-kits" -> 5;
-            case "stats" -> 7;
-            default -> 8;
-        });
+        String key = "lobby.items." + item + ".slot";
+        switch (item) {
+            case "unranked":
+                return getOrSetDefault(key, 0);
+            case "ranked":
+                return getOrSetDefault(key, 1);
+            case "kit-editor":
+                return getOrSetDefault(key, 4);
+            case "custom-kits":
+                return getOrSetDefault(key, 5);
+            case "stats":
+                return getOrSetDefault(key, 7);
+            default:
+                return getOrSetDefault(key, 8);
+        }
     }
 
     public String lobbyItemMaterial(String item) {
-        return getOrSetDefault("lobby.items." + item + ".material", switch (item) {
-            case "unranked" -> "IRON_SWORD";
-            case "ranked" -> "DIAMOND_SWORD";
-            case "kit-editor" -> "BOOK";
-            case "custom-kits" -> "CHEST";
-            case "stats" -> "PAPER";
-            case "leaderboards" -> "GOLD_INGOT";
-            default -> "RED_DYE";
-        });
+        String key = "lobby.items." + item + ".material";
+        switch (item) {
+            case "unranked":
+                return getOrSetDefault(key, "IRON_SWORD");
+            case "ranked":
+                return getOrSetDefault(key, "DIAMOND_SWORD");
+            case "kit-editor":
+                return getOrSetDefault(key, "BOOK");
+            case "custom-kits":
+                return getOrSetDefault(key, "CHEST");
+            case "stats":
+                return getOrSetDefault(key, "PAPER");
+            case "leaderboards":
+                return getOrSetDefault(key, "GOLD_INGOT");
+            default:
+                return getOrSetDefault(key, "RED_DYE");
+        }
     }
 
     public String lobbyItemName(String item) {
-        return getOrSetDefault("lobby.items." + item + ".name", switch (item) {
-            case "unranked" -> "<aqua><bold>UNRANKED QUEUE</bold></aqua>";
-            case "ranked" -> "<gold><bold>RANKED QUEUE</bold></gold>";
-            case "kit-editor" -> "<light_purple><bold>KIT EDITOR</bold></light_purple>";
-            case "custom-kits" -> "<green><bold>CUSTOM KITS</bold></green>";
-            case "stats" -> "<yellow><bold>YOUR STATS</bold></yellow>";
-            case "leaderboards" -> "<gold><bold>LEADERBOARDS</bold></gold>";
-            default -> "<red><bold>LEAVE QUEUE</bold></red>";
-        });
+        String key = "lobby.items." + item + ".name";
+        switch (item) {
+            case "unranked":
+                return getOrSetDefault(key, "<aqua><bold>UNRANKED QUEUE</bold></aqua>");
+            case "ranked":
+                return getOrSetDefault(key, "<gold><bold>RANKED QUEUE</bold></gold>");
+            case "kit-editor":
+                return getOrSetDefault(key, "<light_purple><bold>KIT EDITOR</bold></light_purple>");
+            case "custom-kits":
+                return getOrSetDefault(key, "<green><bold>CUSTOM KITS</bold></green>");
+            case "stats":
+                return getOrSetDefault(key, "<yellow><bold>YOUR STATS</bold></yellow>");
+            case "leaderboards":
+                return getOrSetDefault(key, "<gold><bold>LEADERBOARDS</bold></gold>");
+            default:
+                return getOrSetDefault(key, "<red><bold>LEAVE QUEUE</bold></red>");
+        }
     }
 
     public List<String> lobbyItemLore(String item) {
-        return getOrSetDefault("lobby.items." + item + ".lore", switch (item) {
-            case "unranked" -> List.of("<white>Right click to join an unranked queue</white>");
-            case "ranked" -> List.of("<white>Right click to join a ranked queue</white>");
-            case "kit-editor" -> List.of("<white>Right click to arrange your kits</white>");
-            case "custom-kits" -> List.of("<white>Right click to build your own kits</white>");
-            case "stats" -> List.of("<white>Right click to view your stats</white>");
-            case "leaderboards" -> List.of("<white>Right click to view the top players</white>");
-            default -> List.of("<white>Right click to leave the queue</white>");
-        });
+        String key = "lobby.items." + item + ".lore";
+        switch (item) {
+            case "unranked":
+                return getOrSetDefault(key, List.of("<white>Right click to join an unranked queue</white>"));
+            case "ranked":
+                return getOrSetDefault(key, List.of("<white>Right click to join a ranked queue</white>"));
+            case "kit-editor":
+                return getOrSetDefault(key, List.of("<white>Right click to arrange your kits</white>"));
+            case "custom-kits":
+                return getOrSetDefault(key, List.of("<white>Right click to build your own kits</white>"));
+            case "stats":
+                return getOrSetDefault(key, List.of("<white>Right click to view your stats</white>"));
+            case "leaderboards":
+                return getOrSetDefault(key, List.of("<white>Right click to view the top players</white>"));
+            default:
+                return getOrSetDefault(key, List.of("<white>Right click to leave the queue</white>"));
+        }
     }
 
     // ---- matches ------------------------------------------------------------------------

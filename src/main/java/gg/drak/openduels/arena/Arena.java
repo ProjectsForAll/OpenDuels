@@ -125,25 +125,28 @@ public final class Arena {
             missing.add("snapshot (/od arena save)");
         }
         switch (mapType) {
-            case "bedfight" -> {
+            case "bedfight": {
                 requirePoint(missing, "bed1");
                 requirePoint(missing, "bed2");
+                break;
             }
-            case "bedrush" -> {
+            case "bedrush": {
                 for (int i = 1; i <= 5; i++) {
                     requirePoint(missing, "checkpoint" + i);
                 }
+                break;
             }
-            case "bridge" -> {
+            case "bridge": {
                 if (namedRegion("goal1") == null) {
                     missing.add("goal1 region");
                 }
                 if (namedRegion("goal2") == null) {
                     missing.add("goal2 region");
                 }
+                break;
             }
-            default -> {
-            }
+            default:
+                break;
         }
         return missing;
     }

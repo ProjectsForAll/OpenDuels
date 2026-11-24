@@ -215,28 +215,32 @@ public final class EditorService implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPickup(EntityPickupItemEvent event) {
-        if (event.getEntity() instanceof Player player && editing(player) != null) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null && editing(player) != null) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onDamage(EntityDamageEvent event) {
-        if (event.getEntity() instanceof Player player && editing(player) != null) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null && editing(player) != null) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onFood(FoodLevelChangeEvent event) {
-        if (event.getEntity() instanceof Player player && editing(player) != null) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null && editing(player) != null) {
             event.setCancelled(true);
         }
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onOpen(InventoryOpenEvent event) {
-        if (event.getPlayer() instanceof Player player && editing(player) != null
+        Player player = event.getPlayer() instanceof Player ? (Player) event.getPlayer() : null;
+        if (player != null && editing(player) != null
                 && event.getInventory().getType() != InventoryType.CHEST) {
             // Menus are chests; anything else (ender chests, crafting stations) could store or create items.
             event.setCancelled(true);

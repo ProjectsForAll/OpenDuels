@@ -33,20 +33,26 @@ public final class AdminCommand extends DuelsCommand {
     @Override
     protected void execute(CommandContext ctx) {
         switch (arg(ctx, 0).toLowerCase(Locale.ROOT)) {
-            case "reload" -> {
+            case "reload": {
                 plugin.reloadAll();
                 msg(ctx, "general.reloaded");
+                break;
             }
-            case "setlobby" -> {
+            case "setlobby": {
                 Player player = player(ctx);
                 if (player != null) {
                     plugin.getMainConfig().setLobbySpawn(player.getLocation());
                     msg(ctx, "admin.lobby-set");
                 }
+                break;
             }
-            case "arena" -> arena(ctx);
-            case "kit" -> kit(ctx);
-            case "resetstats" -> {
+            case "arena":
+                arena(ctx);
+                break;
+            case "kit":
+                kit(ctx);
+                break;
+            case "resetstats": {
                 if (args(ctx) < 2) {
                     usage(ctx, "/od resetstats <player>");
                     return;
@@ -60,8 +66,9 @@ public final class AdminCommand extends DuelsCommand {
                         plugin.getData().refreshLeaderboards();
                     }
                 }));
+                break;
             }
-            case "endmatch" -> {
+            case "endmatch": {
                 Player target = args(ctx) > 1 ? online(ctx, arg(ctx, 1)) : null;
                 if (target == null) {
                     if (args(ctx) < 2) {
@@ -76,8 +83,11 @@ public final class AdminCommand extends DuelsCommand {
                 }
                 match.endMatch(-1, false);
                 msg(ctx, "admin.match-ended", "player", target.getName());
+                break;
             }
-            default -> msg(ctx, "admin.help");
+            default:
+                msg(ctx, "admin.help");
+                break;
         }
     }
 
@@ -116,7 +126,7 @@ public final class AdminCommand extends DuelsCommand {
             return;
         }
         switch (action) {
-            case "delete" -> {
+            case "delete": {
                 try {
                     arenas.delete(arena);
                     msg(ctx, "admin.arena-deleted", "arena", arena.getName());
@@ -124,9 +134,12 @@ public final class AdminCommand extends DuelsCommand {
                     plugin.logSevere("Could not delete arena " + arena.getName(), exception);
                     msg(ctx, "general.error");
                 }
+                break;
             }
-            case "set" -> setPoint(ctx, arena);
-            case "point" -> {
+            case "set":
+                setPoint(ctx, arena);
+                break;
+            case "point": {
                 Player player = player(ctx);
                 String point = arg(ctx, 3).toLowerCase(Locale.ROOT);
                 if (player == null) {
@@ -139,8 +152,9 @@ public final class AdminCommand extends DuelsCommand {
                 arena.getPoints().put(point, Locations.write(Locations.centred(player.getLocation())));
                 arenas.save();
                 msg(ctx, "admin.arena-point-set", "point", point, "arena", arena.getName());
+                break;
             }
-            case "region" -> {
+            case "region": {
                 Player player = player(ctx);
                 String region = arg(ctx, 3).toLowerCase(Locale.ROOT);
                 String corner = arg(ctx, 4).toLowerCase(Locale.ROOT);
@@ -155,8 +169,9 @@ public final class AdminCommand extends DuelsCommand {
                 corners[corner.equals("pos1") ? 0 : 1] = Locations.write(player.getLocation().getBlock().getLocation());
                 arenas.save();
                 msg(ctx, "admin.arena-point-set", "point", region + " " + corner, "arena", arena.getName());
+                break;
             }
-            case "types" -> {
+            case "types": {
                 if (args(ctx) < 4) {
                     usage(ctx, "/od arena types <name> <types>");
                     return;
@@ -169,8 +184,9 @@ public final class AdminCommand extends DuelsCommand {
                 }
                 arenas.save();
                 msg(ctx, "admin.arena-types-set", "arena", arena.getName(), "types", String.join(", ", arena.getTypes()));
+                break;
             }
-            case "voidy", "buildlimit" -> {
+            case "voidy": case "buildlimit": {
                 Integer value;
                 try {
                     value = arg(ctx, 3).isEmpty() || arg(ctx, 3).equalsIgnoreCase("default") ? null : Integer.parseInt(arg(ctx, 3));
@@ -185,8 +201,9 @@ public final class AdminCommand extends DuelsCommand {
                 }
                 arenas.save();
                 msg(ctx, "admin.arena-point-set", "point", action, "arena", arena.getName());
+                break;
             }
-            case "save" -> {
+            case "save": {
                 List<String> missing = new ArrayList<>(arena.missing("flat"));
                 missing.removeIf(item -> item.startsWith("snapshot"));
                 if (!missing.isEmpty()) {
@@ -203,8 +220,9 @@ public final class AdminCommand extends DuelsCommand {
                         msg(ctx, "admin.arena-saved", "arena", arena.getName(), "blocks", size, "state", "enabled");
                     }
                 }));
+                break;
             }
-            case "enable", "disable" -> {
+            case "enable": case "disable": {
                 boolean enable = action.equals("enable");
                 if (enable && arena.getSnapshot() == null) {
                     msg(ctx, "admin.arena-not-ready", "arena", arena.getName(), "missing", String.join(", ", arena.missing("flat")));
@@ -213,17 +231,25 @@ public final class AdminCommand extends DuelsCommand {
                 arena.setEnabled(enable);
                 arenas.save();
                 msg(ctx, "admin.arena-toggled", "arena", arena.getName(), "state", enable ? "enabled" : "disabled");
+                break;
             }
-            case "info" -> msg(ctx, "admin.arena-info", "arena", arena.getName(), "info", info(arena));
-            case "tp" -> {
+            case "info":
+                msg(ctx, "admin.arena-info", "arena", arena.getName(), "info", info(arena));
+                break;
+            case "tp": {
                 Player player = player(ctx);
                 Location target = arena.spectatorPoint();
                 if (player != null && target != null) {
                     player.teleport(target);
                 }
+                break;
             }
-            case "clone" -> cloneArena(ctx, arena);
-            default -> msg(ctx, "admin.help");
+            case "clone":
+                cloneArena(ctx, arena);
+                break;
+            default:
+                msg(ctx, "admin.help");
+                break;
         }
     }
 
@@ -235,12 +261,22 @@ public final class AdminCommand extends DuelsCommand {
         }
         Location here = player.getLocation();
         switch (point) {
-            case "pos1" -> plugin.getArenas().setCorner(arena, true, here);
-            case "pos2" -> plugin.getArenas().setCorner(arena, false, here);
-            case "spawn1" -> arena.setSpawn1(Locations.write(Locations.centred(here)));
-            case "spawn2" -> arena.setSpawn2(Locations.write(Locations.centred(here)));
-            case "spectator" -> arena.setSpectator(Locations.write(here));
-            default -> {
+            case "pos1":
+                plugin.getArenas().setCorner(arena, true, here);
+                break;
+            case "pos2":
+                plugin.getArenas().setCorner(arena, false, here);
+                break;
+            case "spawn1":
+                arena.setSpawn1(Locations.write(Locations.centred(here)));
+                break;
+            case "spawn2":
+                arena.setSpawn2(Locations.write(Locations.centred(here)));
+                break;
+            case "spectator":
+                arena.setSpectator(Locations.write(here));
+                break;
+            default: {
                 usage(ctx, "/od arena set <name> <pos1|pos2|spawn1|spawn2|spectator>");
                 return;
             }
@@ -319,19 +355,24 @@ public final class AdminCommand extends DuelsCommand {
         Object modeName = Text.raw(mode.getDisplayName());
         try {
             switch (action) {
-                case "set" -> {
+                case "set": {
                     plugin.getKits().set(mode.getId(), Kit.of(player));
                     msg(ctx, "admin.kit-set", "mode", modeName);
+                    break;
                 }
-                case "reset" -> {
+                case "reset": {
                     plugin.getKits().reset(mode.getId());
                     msg(ctx, "admin.kit-reset", "mode", modeName);
+                    break;
                 }
-                case "give" -> {
+                case "give": {
                     mode.kit().apply(player, null);
                     msg(ctx, "admin.kit-given", "mode", modeName);
+                    break;
                 }
-                default -> usage(ctx, "/od kit <set|reset|give> <kit>");
+                default:
+                    usage(ctx, "/od kit <set|reset|give> <kit>");
+                    break;
             }
         } catch (java.io.IOException exception) {
             plugin.logSevere("Could not change the " + mode.getId() + " kit", exception);
@@ -349,7 +390,7 @@ public final class AdminCommand extends DuelsCommand {
             return filter(SUBCOMMANDS, first);
         }
         switch (first) {
-            case "arena" -> {
+            case "arena": {
                 String action = arg(ctx, 1).toLowerCase(Locale.ROOT);
                 if (count == 2) {
                     return filter(ARENA_ACTIONS, action);
@@ -358,30 +399,35 @@ public final class AdminCommand extends DuelsCommand {
                     return filter(plugin.getArenas().names(), arg(ctx, 2));
                 }
                 if (count == 4) {
-                    return switch (action) {
-                        case "set" -> filter(SET_POINTS, arg(ctx, 3));
-                        case "point" -> filter(Arrays.asList("bed1", "bed2", "checkpoint1", "checkpoint2", "checkpoint3",
+                    switch (action) {
+                        case "set":
+                            return filter(SET_POINTS, arg(ctx, 3));
+                        case "point":
+                            return filter(Arrays.asList("bed1", "bed2", "checkpoint1", "checkpoint2", "checkpoint3",
                                 "checkpoint4", "checkpoint5"), arg(ctx, 3));
-                        case "region" -> filter(List.of("goal1", "goal2"), arg(ctx, 3));
-                        case "types" -> filter(MAP_TYPES, arg(ctx, 3));
-                        default -> List.of();
-                    };
+                        case "region":
+                            return filter(List.of("goal1", "goal2"), arg(ctx, 3));
+                        case "types":
+                            return filter(MAP_TYPES, arg(ctx, 3));
+                        default:
+                            return List.of();
+                    }
                 }
                 if (count == 5 && action.equals("region")) {
                     return filter(List.of("pos1", "pos2"), arg(ctx, 4));
                 }
                 return List.of();
             }
-            case "kit" -> {
+            case "kit": {
                 if (count == 2) {
                     return filter(List.of("set", "reset", "give"), arg(ctx, 1));
                 }
                 return count == 3 ? modeIds(arg(ctx, 2)) : List.of();
             }
-            case "resetstats", "endmatch" -> {
+            case "resetstats": case "endmatch": {
                 return count == 2 ? onlineNames(arg(ctx, 1)) : List.of();
             }
-            default -> {
+            default: {
                 return List.of();
             }
         }

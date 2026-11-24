@@ -120,7 +120,7 @@ public final class QueueService {
             boolean noArena = false;
             List<QueueEntry> waiting = new ArrayList<>(list);
             while (waiting.size() >= 2 && !noArena) {
-                QueueEntry[] pair = waiting.getFirst().ranked() ? rankedPair(waiting, config) : new QueueEntry[]{waiting.get(0), waiting.get(1)};
+                QueueEntry[] pair = waiting.get(0).ranked() ? rankedPair(waiting, config) : new QueueEntry[]{waiting.get(0), waiting.get(1)};
                 if (pair == null) {
                     break;
                 }

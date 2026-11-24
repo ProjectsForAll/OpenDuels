@@ -266,15 +266,16 @@ public class Match {
     /** Runs once a second for the whole match. */
     private void second() {
         switch (state) {
-            case STARTING -> {
+            case STARTING: {
                 countdown--;
                 if (countdown <= 0) {
                     fight();
                 } else {
                     showCountdown();
                 }
+                break;
             }
-            case FIGHTING -> {
+            case FIGHTING: {
                 roundSeconds++;
                 tickRespawns();
                 onSecond();
@@ -282,9 +283,10 @@ public class Match {
                 if (limit > 0 && roundSeconds >= limit) {
                     endMatch(-1, false);
                 }
+                break;
             }
-            default -> {
-            }
+            default:
+                break;
         }
     }
 

@@ -45,15 +45,30 @@ public final class MatchService {
             player.closeInventory();
         }
         int id = ids.incrementAndGet();
-        Match match = switch (mode.getType()) {
-            case BOXING -> new BoxingMatch(plugin, id, mode, arena, ranked, first, second);
-            case SUMO -> new SumoMatch(plugin, id, mode, arena, ranked, first, second);
-            case SPLEEF -> new SpleefMatch(plugin, id, mode, arena, ranked, first, second);
-            case BRIDGE -> new BridgeMatch(plugin, id, mode, arena, ranked, first, second);
-            case BED_FIGHT -> new BedFightMatch(plugin, id, mode, arena, ranked, first, second);
-            case BED_RUSH -> new BedRushMatch(plugin, id, mode, arena, ranked, first, second);
-            case STANDARD -> new Match(plugin, id, mode, arena, ranked, first, second);
-        };
+        Match match;
+        switch (mode.getType()) {
+            case BOXING:
+                match = new BoxingMatch(plugin, id, mode, arena, ranked, first, second);
+                break;
+            case SUMO:
+                match = new SumoMatch(plugin, id, mode, arena, ranked, first, second);
+                break;
+            case SPLEEF:
+                match = new SpleefMatch(plugin, id, mode, arena, ranked, first, second);
+                break;
+            case BRIDGE:
+                match = new BridgeMatch(plugin, id, mode, arena, ranked, first, second);
+                break;
+            case BED_FIGHT:
+                match = new BedFightMatch(plugin, id, mode, arena, ranked, first, second);
+                break;
+            case BED_RUSH:
+                match = new BedRushMatch(plugin, id, mode, arena, ranked, first, second);
+                break;
+            default:
+                match = new Match(plugin, id, mode, arena, ranked, first, second);
+                break;
+        }
         matches.add(match);
         match.start();
         return match;

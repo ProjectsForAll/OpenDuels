@@ -28,7 +28,8 @@ public final class BoxingMatch extends Match {
 
     @Override
     public void onDamage(EntityDamageEvent event, Player victim, Player attacker) {
-        if (!(event instanceof EntityDamageByEntityEvent byEntity) || attacker == null || byEntity.getDamager() != attacker) {
+        if (!(event instanceof EntityDamageByEntityEvent) || attacker == null
+                || ((EntityDamageByEntityEvent) event).getDamager() != attacker) {
             event.setCancelled(true);
             return;
         }
