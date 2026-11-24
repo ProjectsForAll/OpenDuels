@@ -47,15 +47,17 @@ player's survival state is stashed before a match, spectating or editing and res
 | `OpenDuels` | `BetterPlugin` main; builds every service in `onBaseEnabled()` |
 | `config/` | BOU `SimpleConfiguration` files: `config.yml`, `messages.yml`, `modes.yml` |
 | `mode/` | `Mode` (`Source`: preset kit, sender's inventory, own inventory), `Rules`, `MatchType`, `ModeRegistry` (17 preset modes, 2 inventory modes, command aliases) |
-| `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `GoldenHead` |
-| `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService` |
-| `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` (per-match rules), `matches/` mode subclasses |
+| `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
+| `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
+| `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`) that switch other plugins off for fighters |
+| `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
 | `editor/` | Layout editor and custom kit builder |
 | `storage/` | `Storage` with `SqlStorage` (H2/MySQL) and `MongoStorage`; `DataService` owns the storage thread and leaderboard cache |
 | `gui/` | `Menu`/`PagedMenu` on BOU `ScreenInstance`, plus every menu |
-| `command/` | `DuelsCommand` (BOU `SimplifiedCommand`) and all commands |
+| `command/` | `DuelsCommand` (BOU `SimplifiedCommand`) and all commands; `AdminCommand` is `/duels` with `admin <subcommand>` |
 | `papi/` | `DuelsExpansion` (BOU `BetterExpansion`), loaded only when PlaceholderAPI is enabled |
 
 ## Conventions
@@ -79,3 +81,14 @@ player's survival state is stashed before a match, spectating or editing and res
 - Current-inventory modes take their loadouts from `Kit.of(...)` in `MatchService.start`,
   before stashing, and keep them on the `Match` (`kitFor(side)`); they force drop, place and
   break off whatever `modes.yml` says.
+- Admin subcommands live under `/duels admin <subcommand>`, each gated by
+  `openduels.commands.admin.<subcommand>` (declared in `plugin.yml`, children of
+  `openduels.commands.admin.*` and `openduels.admin`). A new admin subcommand needs the node,
+  a `admin.help-<subcommand>` message and a case in `AdminCommand`.
+- Arena types are validated against `ModeRegistry.arenaTypes()` (map types, `custom`, mode ids),
+  never a hand-written list.
+- A match's rules start as the mode's shared `Rules`; per-match changes (a duel's round count)
+  go through `Match.setRounds`, which copies them first. Never mutate `mode.getRules()`.
+- Hooks into other plugins are only class-loaded after `isPluginEnabled(...)`. Fighters get
+  `HookService.suppress` at match start; `StashService.restore` calls `release`. OpenDonut
+  softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).
