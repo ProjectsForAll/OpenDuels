@@ -44,6 +44,11 @@ final class ArenaEditParticles {
     }
 
     void tick() {
+        if (!service.plugin().isEnabled()) {
+            // The timer is owned by BOU's scheduler, so it can outlive OpenDuels.
+            service.stopTimer();
+            return;
+        }
         ticks++;
         boolean status = ticks % 2 == 0;
         for (ArenaEditSession session : new ArrayList<>(service.sessions())) {

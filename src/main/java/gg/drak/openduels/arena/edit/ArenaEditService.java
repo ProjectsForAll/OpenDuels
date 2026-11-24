@@ -242,9 +242,13 @@ public final class ArenaEditService {
         ArenaTools.removeAll(player);
     }
 
+    void stopTimer() {
+        Tasks.cancel(task);
+    }
+
     /** Ends every session and restores its editor. For plugin shutdown. */
     void shutdown() {
-        Tasks.cancel(task);
+        stopTimer();
         for (ArenaEditSession session : new ArrayList<>(sessions.values())) {
             release(session);
             Player player = Bukkit.getPlayer(session.getPlayer());

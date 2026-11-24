@@ -272,10 +272,17 @@ public final class SurvivalGuard implements Listener {
         }
     }
 
+    /** Whether the inventory belongs to an arena editor, as when someone views it with an inventory viewer. */
+    private boolean editorsInventory(org.bukkit.inventory.Inventory inventory) {
+        InventoryHolder holder = inventory.getHolder(false);
+        return holder instanceof Player && arenaEditing((Player) holder);
+    }
+
     @EventHandler(priority = EventPriority.LOWEST)
     public void onToolClick(InventoryClickEvent event) {
         Player player = event.getWhoClicked() instanceof Player ? (Player) event.getWhoClicked() : null;
-        if (player == null || arenaEditing(player)) {
+        if (player == null || arenaEditing(player)
+                || event.getClickedInventory() != null && editorsInventory(event.getClickedInventory())) {
             return;
         }
         if (ArenaTools.isSessionTool(event.getCurrentItem()) || ArenaTools.isSessionTool(event.getCursor())) {
@@ -290,7 +297,7 @@ public final class SurvivalGuard implements Listener {
     /** Containers never hold session tools; any found are removed as the container opens. */
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onToolContainer(InventoryOpenEvent event) {
-        if (event.getInventory().getHolder(false) instanceof ScreenInstance) {
+        if (event.getInventory().getHolder(false) instanceof ScreenInstance || editorsInventory(event.getInventory())) {
             return;
         }
         ItemStack[] contents = event.getInventory().getContents();

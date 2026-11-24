@@ -15,6 +15,8 @@ import org.bukkit.Location;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Projectile;
+import org.bukkit.entity.TNTPrimed;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -329,12 +331,26 @@ final class ArenaEditListener implements Listener {
     /** Editors are in creative; they never hurt players, and only hit entities inside their region. */
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onAttack(EntityDamageByEntityEvent event) {
-        Player attacker = event.getDamager() instanceof Player ? (Player) event.getDamager() : null;
+        Player attacker = attacker(event.getDamager());
         ArenaEditSession session = attacker == null ? null : session(attacker);
         if (session != null && (event.getEntity() instanceof Player
                 || !ArenaEditService.inside(session, event.getEntity().getLocation()))) {
             event.setCancelled(true);
         }
+    }
+
+    /** The player behind a hit: the damager itself, a projectile's shooter, or whoever lit the TNT. */
+    private static Player attacker(Entity damager) {
+        if (damager instanceof Player) {
+            return (Player) damager;
+        }
+        if (damager instanceof Projectile && ((Projectile) damager).getShooter() instanceof Player) {
+            return (Player) ((Projectile) damager).getShooter();
+        }
+        if (damager instanceof TNTPrimed && ((TNTPrimed) damager).getSource() instanceof Player) {
+            return (Player) ((TNTPrimed) damager).getSource();
+        }
+        return null;
     }
 
     // ---- items --------------------------------------------------------------------------
