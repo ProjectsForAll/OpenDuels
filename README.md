@@ -48,21 +48,25 @@ use `flat` arenas by default (`map-type` in `modes.yml`) and are never ranked or
 Sword, Mace, Spear Elytra, Spear Mace, Vanilla (crystal), UHC, Axe, Diamond Pot, Bed Fight,
 Bed Rush, Boxing, Bridge, Cart, Netherite SMP, NethPot, Spleef and Sumo. Every kit's
 loadout, rules and icon can be changed in `modes.yml`, and any kit can be replaced in game
-with `/od kit set <kit>` (your inventory becomes the kit).
+with `/duels admin kit set <kit>` (your inventory becomes the kit).
 
-Players can rearrange any preset kit with the kit editor, and build up to three (config)
-custom kits of their own from an item palette, each with its own rules.
+Players can rearrange any preset kit with the kit editor, and build custom kits of their
+own in an item browser: amounts, enchantments, potion durations, an icon, a name and match
+settings. Everyone gets three slots (`custom-kits.max-per-player`); the permission
+`openduels.customkit.slots.<n>` raises that to `n`, up to `custom-kits.slots` (6). Kits can be
+shared with a five-minute code (`/customkit share <slot>`, `/customkit import <code>`).
 
 ## Setting up arenas
 
 Each arena is a region whose blocks are saved and restored after every match.
 
-1. `/od arena create <name>`
-2. Stand at two opposite corners: `/od arena set <name> pos1` and `/od arena set <name> pos2`
-3. Stand at each spawn: `/od arena set <name> spawn1` and `/od arena set <name> spawn2`
-4. Optional: `/od arena set <name> spectator`, `/od arena voidy <name> (y)`, `/od arena buildlimit <name> (y)`
-5. Choose which kits it hosts: `/od arena types <name> flat,terrain`
-6. `/od arena save <name>` to snapshot the blocks and enable it
+1. `/duels admin arena create <name>`
+2. Stand at two opposite corners: `/duels admin arena set <name> pos1` and `/duels admin arena set <name> pos2`
+3. Stand at each spawn: `/duels admin arena set <name> spawn1` and `/duels admin arena set <name> spawn2`
+4. Optional: `/duels admin arena set <name> spectator`, `/duels admin arena voidy <name> (y)`, `/duels admin arena buildlimit <name> (y)`
+5. Choose which kits it hosts: `/duels admin arena types <name> add flat` (a map type below, a
+   kit id such as `netherite-potion`, or `custom`; `remove` and `list` work the same way)
+6. `/duels admin arena save <name>` to snapshot the blocks and enable it
 
 | Map type | Kits | Extra setup |
 |---|---|---|
@@ -71,21 +75,25 @@ Each arena is a region whose blocks are saved and restored after every match.
 | `vanilla` | Vanilla, Cart | none |
 | `sumo` | Sumo | none (water or falling loses) |
 | `spleef` | Spleef | none (snow blocks are breakable) |
-| `bridge` | Bridge | `/od arena region <name> goal1 pos1` / `pos2`, same for `goal2` (goal1 is defended by the spawn1 player) |
-| `bedfight` | Bed Fight | stand on each bed: `/od arena point <name> bed1`, `bed2` |
-| `bedrush` | Bed Rush | `/od arena point <name> checkpoint1` to `checkpoint5`, from spawn1's end |
+| `bridge` | Bridge | `/duels admin arena region <name> goal1 pos1` / `pos2`, same for `goal2` (goal1 is defended by the spawn1 player) |
+| `bedfight` | Bed Fight | stand on each bed: `/duels admin arena point <name> bed1`, `bed2` |
+| `bedrush` | Bed Rush | `/duels admin arena point <name> checkpoint1` to `checkpoint5`, from spawn1's end |
 | `custom` | Custom kits (flat arenas work too) | none |
 
 The two current-inventory modes use `flat` arenas unless `modes.yml` says otherwise.
 
-Run `/od arena save <name>` again after changing the arena's blocks. Copy an arena
-with `/od arena clone <name> <new name> <dx> <dz>` to run more matches at once.
+Or do all of this in game with `/duels admin edit <name>`: a selection wand, a point setter,
+particle outlines and a menu for regions, points, types, heights and saving. `/duels admin wand`
+gives the selection wand on its own.
+
+Run `/duels admin arena save <name>` again after changing the arena's blocks. Copy an arena
+with `/duels admin arena clone <name> <new name> <dx> <dz>` to run more matches at once.
 
 ## Commands
 
 | Command | Description |
 |---|---|
-| `/duel <player> (kit\|custom)` | Challenge a player; without a kit, pick one from a menu |
+| `/duel <player> (<kit> (rounds)\|<rounds>)` | Challenge a player; without a kit, pick one from a menu. `rounds` plays best of 1-15 |
 | `/accept (player)`, `/deny (player)` | Answer a duel request |
 | `/queue (kit)`, `/ranked (kit)` | Join a queue, or open the queue menu |
 | `/leave` | Leave your queue, editor, spectating session or match (forfeits) |
@@ -93,12 +101,28 @@ with `/od arena clone <name> <new name> <dx> <dz>` to run more matches at once.
 | `/stats (player)` | Stats menu |
 | `/leaderboard (kit) (stat)` | Leaderboard menu |
 | `/kiteditor (<kit>\|save\|reset\|cancel)` | Rearrange preset kits |
-| `/customkit (create (name)\|edit <slot>\|rules <slot>\|rename <slot> <name>\|delete <slot>\|palette\|save\|cancel)` | Custom kits |
-| `/openduels` (`/od`) | Admin: `reload`, `arena ...`, `kit set\|reset\|give <kit>` (give adds to your inventory), `resetstats <player>`, `endmatch <player>` |
+| `/customkit (create (name)\|edit <slot>\|rules <slot>\|rename <slot> <name>\|delete <slot>\|share <slot>\|import <code>\|save\|cancel)` | Custom kits |
+| `/duels` (`/openduels`, `/od`) | Help |
+| `/duels admin <subcommand>` | `reload`, `arena ...`, `kit set\|reset\|give <kit>` (give adds to your inventory), `resetstats <player>`, `endmatch <player>`, `edit <arena>`, `wand` |
 
-Permissions: `openduels.player` (all player features, default true), `openduels.admin` (op),
+Permissions: `openduels.player` (all player features, default true), `openduels.admin` (op,
+includes everything below), `openduels.commands.admin.<subcommand>` for each admin subcommand
+(`openduels.commands.admin.*` for all),
 `openduels.admin.build` (use arena regions outside a match), `openduels.admin.bypass-commands`
 (any command while dueling, spectating or editing).
+
+## Integrations
+
+Optional; each one is used only when the plugin is installed.
+
+- **mcMMO**: fighters gain no XP and cannot use abilities, sub-skills, Rupture, party
+  teleports or death penalties. Running super abilities end when the match starts.
+- **FlyingAllowed**: cannot turn flight on for fighters, and fighters cannot start flying.
+- **OpenDonut**: switches its own god mode, staff fly, combat tag, `/togglepvp` and double
+  jump off for players in a duel, so OpenDuels needs no hook for it.
+- **PlaceholderAPI**: see Placeholders below.
+
+Fighters always play at normal walk and fly speed; their own speeds come back afterwards.
 
 ## Storage
 
