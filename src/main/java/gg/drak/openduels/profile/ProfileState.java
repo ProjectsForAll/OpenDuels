@@ -9,5 +9,7 @@ public enum ProfileState {
     MATCH,
     SPECTATING,
     /** Arranging a preset kit layout or building a custom kit. */
-    EDITING
+    EDITING,
+    /** Setting up an arena in creative with the arena editor's tools. */
+    ARENA_EDITING
 }

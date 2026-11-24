@@ -1,6 +1,7 @@
 package gg.drak.openduels;
 
 import gg.drak.openduels.arena.ArenaService;
+import gg.drak.openduels.arena.edit.ArenaEditService;
 import gg.drak.openduels.command.AdminCommand;
 import gg.drak.openduels.command.CustomKitCommand;
 import gg.drak.openduels.command.PlayerCommands;
@@ -46,6 +47,7 @@ public final class OpenDuels extends BetterPlugin {
     private KitService kits;
     private ModeRegistry modes;
     private ArenaService arenas;
+    private ArenaEditService arenaEditor;
     private ProfileService profiles;
     private StashService stashes;
     private HookService hooks;
@@ -75,6 +77,7 @@ public final class OpenDuels extends BetterPlugin {
         matches = new MatchService(this);
         queues = new QueueService(this);
         duels = new DuelService(this);
+        arenaEditor = new ArenaEditService(this);
         registerFactory("golden-head", () -> GoldenHead.create(1));
 
         registerListener(profiles);
