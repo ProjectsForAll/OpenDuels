@@ -1,10 +1,47 @@
 # OpenDuels
 
-1v1 duels for Paper 26.3: preset kits from PeakPVP Practice, custom kits, unranked and
-ranked queues, duel requests, spectating, and stats stored in H2, MySQL or MongoDB.
+1v1 duels for survival servers on Paper 26.3. Players play survival as normal and challenge
+each other with `/duel <player>`. They fight in an arena with a preset kit (from PeakPVP
+Practice), one of their custom kits, or copies of their own inventories, then go back to
+where they were with everything they had. Unranked and ranked queues, spectating, and stats
+stored in H2, MySQL or MongoDB work too.
+
+This is the `dev/survival-server` branch. There is no lobby and no lobby hotbar.
 
 **Requires** [BukkitOfUtils](https://modrinth.com/plugin/6owv5fWs) 1.19.4+.
 **Optional** PlaceholderAPI.
+
+## Survival state
+
+Before a duel, a spectating session or the kit editor, OpenDuels saves the player's
+inventory, armour, location, game mode, health, food, experience and effects to
+`stashes/<uuid>.yml`, and puts all of it back afterwards. The file is written before the
+player is touched and deleted only once everything is back, so a crash mid-duel loses
+nothing: the player gets it back the next time they join. Quitting mid-duel forfeits and
+restores on the spot.
+
+Kit items, palette items and copied inventories never reach survival. While dueling,
+spectating or editing:
+
+- only the commands in `survival.allowed-commands` work (`openduels.admin.bypass-commands` skips this)
+- containers, item frames and armour stands are off limits
+- players outside a match cannot pick up items, open containers or use blocks inside an arena region (`openduels.admin.build` skips this)
+
+Build arenas in their own world.
+
+## Duel kits
+
+`/duel <player>` opens a menu with, in order:
+
+- **NethPot**, **SMP** and **Cart** (also accepted as `neth_pot`, `smp`, `kart`)
+- every other preset kit
+- **Custom Kits**: one of the challenger's custom kits
+- **Current Inventory (Same)** (`current_inv_same`): both players get a copy of the challenger's inventory
+- **Current Inventory (Different)** (`current_inv_different`): each player gets a copy of their own inventory
+
+Current-inventory duels use copies: nothing can be dropped, placed or broken, and both
+players get their real inventories back afterwards, so no one gains or loses items. They
+use `flat` arenas by default (`map-type` in `modes.yml`) and are never ranked or queued.
 
 ## Kits
 
@@ -39,15 +76,16 @@ Each arena is a region whose blocks are saved and restored after every match.
 | `bedrush` | Bed Rush | `/od arena point <name> checkpoint1` to `checkpoint5`, from spawn1's end |
 | `custom` | Custom kits (flat arenas work too) | none |
 
+The two current-inventory modes use `flat` arenas unless `modes.yml` says otherwise.
+
 Run `/od arena save <name>` again after changing the arena's blocks. Copy an arena
-with `/od arena clone <name> <new name> <dx> <dz>` to run more matches at once. Set the lobby with
-`/od setlobby`.
+with `/od arena clone <name> <new name> <dx> <dz>` to run more matches at once.
 
 ## Commands
 
 | Command | Description |
 |---|---|
-| `/duel <player> (kit)` | Challenge a player; without a kit, pick one from a menu |
+| `/duel <player> (kit\|custom)` | Challenge a player; without a kit, pick one from a menu |
 | `/accept (player)`, `/deny (player)` | Answer a duel request |
 | `/queue (kit)`, `/ranked (kit)` | Join a queue, or open the queue menu |
 | `/leave` | Leave your queue, editor, spectating session or match (forfeits) |
@@ -56,10 +94,11 @@ with `/od arena clone <name> <new name> <dx> <dz>` to run more matches at once. 
 | `/leaderboard (kit) (stat)` | Leaderboard menu |
 | `/kiteditor (<kit>\|save\|reset\|cancel)` | Rearrange preset kits |
 | `/customkit (create (name)\|edit <slot>\|rules <slot>\|rename <slot> <name>\|delete <slot>\|palette\|save\|cancel)` | Custom kits |
-| `/openduels` (`/od`) | Admin: `reload`, `setlobby`, `arena ...`, `kit set\|reset\|give <kit>`, `resetstats <player>`, `endmatch <player>` |
+| `/openduels` (`/od`) | Admin: `reload`, `arena ...`, `kit set\|reset\|give <kit>` (give adds to your inventory), `resetstats <player>`, `endmatch <player>` |
 
 Permissions: `openduels.player` (all player features, default true), `openduels.admin` (op),
-`openduels.admin.build` (build in the lobby in creative).
+`openduels.admin.build` (use arena regions outside a match), `openduels.admin.bypass-commands`
+(any command while dueling, spectating or editing).
 
 ## Storage
 

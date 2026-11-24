@@ -9,8 +9,14 @@
 # OpenDuels
 
 A 1v1 dueling plugin for Paper 26.3 built on BukkitOfUtils (BOU). Its modes and kits
-are ported from PeakPVP Practice (`C:\Users\nitra\OneDrive\Development\Java\PeakPVP\Practice`).
+are ported from PeakPVP Practice (`C:\Development\Java\PeakPVP\Practice`).
 It covers duels only: no parties, tournaments, friends, messaging or moderation.
+
+**Branch `dev/survival-server`** is the survival-server edition, modelled on Duels
+(https://github.com/dumbo-the-developer/Duels). Players play survival normally; there is no
+lobby, lobby hotbar or lobby protection. `/duel <player>` opens a kit menu (presets with
+NethPot/SMP/Cart first, custom kits, `current-inv-same`, `current-inv-different`), and every
+player's survival state is stashed before a match, spectating or editing and restored after.
 
 ## Build
 
@@ -18,6 +24,12 @@ It covers duels only: no parties, tournaments, friends, messaging or moderation.
 .\gradlew.bat build          # build/libs/OpenDuels-<version>.jar
 ```
 
+- The plugin compiles for **Java 11** (`options.release = 11`), BOU's language level, while
+  the toolchain stays on JDK 25 because paper-api 26.x ships Java 25 class files. No records,
+  switch expressions or arrow `case`s, `instanceof` patterns, text blocks, or Java 12+ APIs
+  (`HexFormat`, `Stream.toList()`, `List.getFirst()`, `StringBuilder.isEmpty()`); javac's
+  `--release 11` rejects them. Use Lombok `@Value @Accessors(fluent = true)` where a record
+  would go. A 26.3 server itself needs Java 25; Java 11 here means class-file and language level.
 - Gradle runs its daemon on a Java 25 toolchain (`gradle/gradle-daemon-jvm.properties`),
   so the build works even when `JAVA_HOME` points at a newer JDK that Gradle 9.6 cannot run on.
 - Compiles against `paper-api 26.3.build.175-stable`; check another line with
@@ -34,12 +46,12 @@ It covers duels only: no parties, tournaments, friends, messaging or moderation.
 |---|---|
 | `OpenDuels` | `BetterPlugin` main; builds every service in `onBaseEnabled()` |
 | `config/` | BOU `SimpleConfiguration` files: `config.yml`, `messages.yml`, `modes.yml` |
-| `mode/` | `Mode`, `Rules`, `MatchType`, `ModeRegistry` (the 17 built-in modes and their defaults) |
+| `mode/` | `Mode` (`Source`: preset kit, sender's inventory, own inventory), `Rules`, `MatchType`, `ModeRegistry` (17 preset modes, 2 inventory modes, command aliases) |
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService` |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
-| `profile/` | `Profile`, `ProfileService` (async preload), `LobbyService` (hotbar, protection), `PlayerReset` |
+| `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
 | `editor/` | Layout editor and custom kit builder |
 | `storage/` | `Storage` with `SqlStorage` (H2/MySQL) and `MongoStorage`; `DataService` owns the storage thread and leaderboard cache |
 | `gui/` | `Menu`/`PagedMenu` on BOU `ScreenInstance`, plus every menu |
@@ -58,3 +70,12 @@ It covers duels only: no parties, tournaments, friends, messaging or moderation.
 - Menus close through `Menu.closeThen(...)`, never `closeInventory()` inside a click.
 - Arena blocks are restored from the snapshot after every match and between rounds, so
   matches never track individual block changes for rollback.
+- Survival state: anything that resets a player's inventory (match start, spectating, the
+  editors) calls `StashService.stash` first and aborts if it returns false; anything that
+  ends that activity calls `StashService.restore`. Stashes are never overwritten, are written
+  before the player is touched, and are deleted only after a successful restore.
+- Kit, palette and copied-inventory items must never reach survival. New ways for a fighter
+  or editor to hand items on (containers, entities, commands) are blocked in `SurvivalGuard`.
+- Current-inventory modes take their loadouts from `Kit.of(...)` in `MatchService.start`,
+  before stashing, and keep them on the `Match` (`kitFor(side)`); they force drop, place and
+  break off whatever `modes.yml` says.
