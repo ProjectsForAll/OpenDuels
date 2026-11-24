@@ -38,7 +38,7 @@ import org.bukkit.inventory.ItemStack;
  */
 public final class ArenaEditService {
     /** Who may use the standalone wand. */
-    public static final String WAND_PERMISSION = "openduels.admin";
+    public static final String WAND_PERMISSION = "openduels.commands.admin.wand";
 
     private final OpenDuels plugin;
     private final Map<UUID, ArenaEditSession> sessions = new ConcurrentHashMap<>();

@@ -211,6 +211,9 @@ public final class PlayerCommands {
                 case EDITING:
                     plugin.getEditors().cancel(player, true);
                     break;
+                case ARENA_EDITING:
+                    plugin.getArenaEditor().exit(player);
+                    break;
                 case SPECTATING: {
                     if (match != null) {
                         match.removeSpectator(player);

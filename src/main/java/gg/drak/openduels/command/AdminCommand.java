@@ -134,6 +134,30 @@ public final class AdminCommand extends DuelsCommand {
                 msg(ctx, "admin.match-ended", "player", target.getName());
                 break;
             }
+            case "edit": {
+                Player player = player(ctx);
+                if (player == null) {
+                    return;
+                }
+                if (n(ctx) < 2) {
+                    usage(ctx, "/duels admin edit <arena>");
+                    return;
+                }
+                Arena arena = plugin.getArenas().get(a(ctx, 1));
+                if (arena == null) {
+                    msg(ctx, "admin.arena-unknown", "arena", a(ctx, 1));
+                    return;
+                }
+                plugin.getArenaEditor().enter(player, arena);
+                break;
+            }
+            case "wand": {
+                Player player = player(ctx);
+                if (player != null) {
+                    plugin.getArenaEditor().giveWand(player);
+                }
+                break;
+            }
             default:
                 adminHelp(ctx);
                 break;
