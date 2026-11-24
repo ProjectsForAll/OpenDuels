@@ -3,6 +3,7 @@ package gg.drak.openduels.match;
 import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.arena.Arena;
 import gg.drak.openduels.config.Messages;
+import gg.drak.openduels.kit.Kit;
 import gg.drak.openduels.kit.Layout;
 import gg.drak.openduels.mode.Mode;
 import gg.drak.openduels.mode.Rules;
@@ -69,6 +70,12 @@ public class Match {
     private final Map<UUID, Integer> respawnIn = new HashMap<>();
     private final Map<UUID, UUID> lastHitter = new HashMap<>();
     private final Map<UUID, Long> lastHitAt = new HashMap<>();
+
+    /**
+     * Each side's loadout when it is not the mode's kit: copies of inventories taken when the
+     * match started, for the current-inventory modes. Null for preset and custom kits.
+     */
+    private Kit[] kits;
 
     private MatchState state = MatchState.STARTING;
     private int round;
@@ -157,7 +164,30 @@ public class Match {
 
     // ---- lifecycle ----------------------------------------------------------------------
 
-    public void start() {
+    void setKits(Kit first, Kit second) {
+        this.kits = new Kit[]{first, second};
+    }
+
+    /** The loadout {@code side} receives every round and on every respawn. */
+    public Kit kitFor(int side) {
+        return kits != null && kits[side] != null ? kits[side] : mode.kit();
+    }
+
+    /**
+     * Sets both survival players aside and starts the first round. Returns false, having
+     * changed nothing, when either player's survival state could not be saved.
+     */
+    public boolean start() {
+        for (int side = 0; side < 2; side++) {
+            if (!plugin.getStashes().stash(player(side))) {
+                for (int other = 0; other < 2; other++) {
+                    plugin.getStashes().restore(player(other));
+                    messages().send(player(other), "general.error");
+                }
+                state = MatchState.FINISHED;
+                return false;
+            }
+        }
         for (int side = 0; side < 2; side++) {
             Player player = player(side);
             Profile profile = plugin.getProfiles().get(player);
@@ -174,6 +204,7 @@ public class Match {
         }
         ticker = Tasks.timer(this::second, 20L, 20L);
         beginRound();
+        return true;
     }
 
     private int elo(int side) {
@@ -197,8 +228,11 @@ public class Match {
         onRoundSetup();
         for (int side = 0; side < 2; side++) {
             Player player = player(side);
-            if (player != null) {
-                prepare(player, side);
+            if (player != null && !prepare(player, side)) {
+                plugin.logWarning("Could not move " + player.getName() + " into arena " + arena.getName() + "; ending match " + id + ".");
+                broadcast("match.setup-failed");
+                abort();
+                return;
             }
         }
         if (rules.winsNeeded() > 1) {
@@ -212,8 +246,11 @@ public class Match {
         }
     }
 
-    /** Resets a fighter, puts them at their spawn and gives their kit. */
-    protected void prepare(Player player, int side) {
+    /**
+     * Resets a fighter, puts them at their spawn and gives their kit. Returns false when the
+     * teleport fails, leaving them where they stood without a kit.
+     */
+    protected boolean prepare(Player player, int side) {
         if (player.isDead()) {
             player.spigot().respawn();
         }
@@ -225,12 +262,13 @@ public class Match {
         }
         player.setMaximumNoDamageTicks(Math.max(0, rules.getHitDelay()) * 2);
         Location spawn = spawnFor(player, side);
-        if (spawn != null) {
-            player.teleport(spawn);
+        if (spawn != null && !player.teleport(spawn)) {
+            return false;
         }
         Profile profile = plugin.getProfiles().get(player);
-        Layout layout = mode.isCustom() || profile == null ? null : profile.getLayouts().get(mode.getId());
-        mode.kit().apply(player, layout);
+        Layout layout = !mode.isPreset() || profile == null ? null : profile.getLayouts().get(mode.getId());
+        kitFor(side).apply(player, layout);
+        return true;
     }
 
     /** Where a fighter spawns at the start of a round or on respawn. */
@@ -460,7 +498,7 @@ public class Match {
 
     /**
      * Decides the match: {@code winner} is a side, or -1 for a draw. Stats are written now;
-     * players go back to the lobby after {@code match.end-delay-seconds}.
+     * players get their survival state back after {@code match.end-delay-seconds}.
      */
     public void endMatch(int winner, boolean forfeit) {
         if (state == MatchState.ENDING || state == MatchState.FINISHED) {
@@ -542,7 +580,7 @@ public class Match {
         }
     }
 
-    /** Sends everyone back to the lobby and frees the arena. */
+    /** Gives every fighter and spectator their survival state back and frees the arena. Schedules nothing. */
     private void finish() {
         if (state == MatchState.FINISHED) {
             return;
@@ -553,14 +591,14 @@ public class Match {
             Player player = Bukkit.getPlayer(uuid);
             Profile profile = player == null ? null : plugin.getProfiles().get(player);
             if (profile != null && profile.getMatch() == this) {
-                plugin.getLobby().send(player);
+                plugin.getStashes().restore(player);
             }
         }
         for (UUID uuid : new ArrayList<>(spectators)) {
             Player player = Bukkit.getPlayer(uuid);
             Profile profile = player == null ? null : plugin.getProfiles().get(player);
             if (profile != null && profile.getMatch() == this) {
-                plugin.getLobby().send(player);
+                plugin.getStashes().restore(player);
             }
         }
         spectators.clear();
@@ -579,7 +617,11 @@ public class Match {
 
     // ---- spectators ---------------------------------------------------------------------
 
-    public void addSpectator(Player player) {
+    /** Returns false, leaving the player as they were, when their survival state could not be saved. */
+    public boolean addSpectator(Player player) {
+        if (!plugin.getStashes().stash(player)) {
+            return false;
+        }
         Profile profile = plugin.getProfiles().get(player);
         profile.setState(ProfileState.SPECTATING);
         profile.setMatch(this);
@@ -590,6 +632,7 @@ public class Match {
             player.teleport(view);
         }
         broadcast("spectate.joined", "player", player.getName());
+        return true;
     }
 
     public void removeSpectator(Player player) {

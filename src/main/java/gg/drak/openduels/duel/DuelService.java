@@ -1,6 +1,7 @@
 package gg.drak.openduels.duel;
 
 import gg.drak.openduels.OpenDuels;
+import gg.drak.openduels.kit.Kit;
 import gg.drak.openduels.match.Match;
 import gg.drak.openduels.mode.Mode;
 import gg.drak.openduels.profile.Profile;
@@ -41,7 +42,8 @@ public final class DuelService {
     /** Whether a player can be pulled into a duel right now. */
     private boolean free(Player player) {
         Profile profile = plugin.getProfiles().get(player);
-        return profile != null && (profile.getState() == ProfileState.LOBBY || profile.getState() == ProfileState.QUEUED);
+        return profile != null && !player.isDead()
+                && (profile.getState() == ProfileState.FREE || profile.getState() == ProfileState.QUEUED);
     }
 
     public void send(Player sender, Player target, Mode mode) {
@@ -50,7 +52,7 @@ public final class DuelService {
             return;
         }
         if (!free(sender)) {
-            plugin.getMessages().send(sender, "general.must-be-in-lobby");
+            plugin.getMessages().send(sender, "general.must-be-free");
             return;
         }
         if (!free(target)) {
@@ -60,6 +62,10 @@ public final class DuelService {
         Object modeName = Text.raw(mode.getDisplayName());
         if (!plugin.getArenas().hasArenaFor(mode)) {
             plugin.getMessages().send(sender, "duel.no-arena", "mode", modeName);
+            return;
+        }
+        if (mode.getSource() == Mode.Source.SENDER && Kit.of(sender).isEmpty()) {
+            plugin.getMessages().send(sender, "duel.empty-inventory");
             return;
         }
         Map<UUID, Request> pending = requests.computeIfAbsent(target.getUniqueId(), ignored -> new LinkedHashMap<>());
@@ -124,13 +130,19 @@ public final class DuelService {
             return;
         }
         if (!free(target)) {
-            plugin.getMessages().send(target, "general.must-be-in-lobby");
+            plugin.getMessages().send(target, "general.must-be-free");
             return;
         }
         if (!free(sender)) {
             plugin.getMessages().send(target, "duel.target-busy", "player", sender.getName());
             return;
         }
+        if (request.mode().getSource() == Mode.Source.SENDER && Kit.of(sender).isEmpty()) {
+            plugin.getMessages().send(target, "duel.sender-empty-inventory", "player", sender.getName());
+            plugin.getMessages().send(sender, "duel.empty-inventory");
+            return;
+        }
+        // The challenger goes first, so their inventory is the one copied in CURRENT_INV_SAME.
         Match match = plugin.getMatches().start(request.mode(), sender, target, false);
         if (match == null) {
             Object modeName = Text.raw(request.mode().getDisplayName());

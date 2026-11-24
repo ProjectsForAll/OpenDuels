@@ -20,6 +20,15 @@ public final class ModeRegistry {
     private static final List<String> POTS = List.of("strength:1:9600", "speed:1:9600");
 
     private static final List<Definition> DEFINITIONS = List.of(
+            def("netherite-potion", "<dark_purple>NethPot</dark_purple>", Material.NETHERITE_HELMET, "flat", MatchType.STANDARD,
+                    r -> r.setStartEffects(effects(POTS))),
+            def("netherite-smp", "<aqua>Netherite SMP</aqua>", Material.CHORUS_FRUIT, "flat", MatchType.STANDARD, r -> {
+            }),
+            def("cart", "<aqua>Cart</aqua>", Material.TNT_MINECART, "vanilla", MatchType.STANDARD, r -> {
+                r.setBreakBlocks(true);
+                r.setPlaceBlocks(true);
+                r.setDropItems(true);
+            }),
             def("sword", "<aqua>Sword</aqua>", Material.DIAMOND_SWORD, "flat", MatchType.STANDARD, r -> {
                 r.setNaturalRegen(false);
                 r.setStartingSaturation(15);
@@ -89,15 +98,6 @@ public final class ModeRegistry {
                 r.setCountdownSeconds(5);
                 r.setRespawnSeconds(0);
             }),
-            def("cart", "<aqua>Cart</aqua>", Material.TNT_MINECART, "vanilla", MatchType.STANDARD, r -> {
-                r.setBreakBlocks(true);
-                r.setPlaceBlocks(true);
-                r.setDropItems(true);
-            }),
-            def("netherite-smp", "<aqua>Netherite SMP</aqua>", Material.CHORUS_FRUIT, "flat", MatchType.STANDARD, r -> {
-            }),
-            def("netherite-potion", "<dark_purple>NethPot</dark_purple>", Material.NETHERITE_HELMET, "flat", MatchType.STANDARD,
-                    r -> r.setStartEffects(effects(POTS))),
             def("spleef", "<white>Spleef</white>", Material.SNOW_BLOCK, "spleef", MatchType.SPLEEF, r -> {
                 r.setFallDamage(false);
                 r.setBreakBlocks(true);
@@ -109,7 +109,21 @@ public final class ModeRegistry {
                 r.setFallDamage(false);
                 r.setNaturalRegen(false);
                 r.setCountdownFreeze(true);
-            }));
+            }),
+            inventory("current-inv-same", "<gold>Current Inventory (Same)</gold>", Material.CHEST, Mode.Source.SENDER),
+            inventory("current-inv-different", "<yellow>Current Inventory (Different)</yellow>", Material.ENDER_CHEST, Mode.Source.OWN));
+
+    /**
+     * Other names a mode answers to in commands: the survival kit names, and the
+     * underscore spellings of the inventory modes.
+     */
+    private static final Map<String, String> ALIASES = Map.of(
+            "neth_pot", "netherite-potion",
+            "nethpot", "netherite-potion",
+            "smp", "netherite-smp",
+            "kart", "cart",
+            "current_inv_same", "current-inv-same",
+            "current_inv_different", "current-inv-different");
 
     private final ModesConfig config;
     private final Map<String, Mode> modes = new LinkedHashMap<>();
@@ -144,6 +158,12 @@ public final class ModeRegistry {
         rules.setBreakBlocks(config.value(id, "rules.break-blocks", defaults.isBreakBlocks()));
         rules.setPlaceBlocks(config.value(id, "rules.place-blocks", defaults.isPlaceBlocks()));
         rules.setDropItems(config.value(id, "rules.drop-items", defaults.isDropItems()));
+        if (definition.source() != Mode.Source.KIT) {
+            // Copied inventories never leave the players, whatever modes.yml says.
+            rules.setBreakBlocks(false);
+            rules.setPlaceBlocks(false);
+            rules.setDropItems(false);
+        }
         rules.setHunger(config.value(id, "rules.hunger", defaults.isHunger()));
         rules.setStartingSaturation(config.value(id, "rules.starting-saturation", defaults.getStartingSaturation()));
         rules.setHitDelay(config.value(id, "rules.hit-delay", defaults.getHitDelay()));
@@ -167,9 +187,10 @@ public final class ModeRegistry {
                 icon == null || !icon.isItem() ? definition.icon() : icon,
                 config.value(id, "map-type", definition.mapType()).toLowerCase(Locale.ROOT),
                 definition.type(),
-                config.value(id, "ranked", true),
+                config.value(id, "ranked", definition.source() == Mode.Source.KIT),
                 rules,
-                null);
+                null,
+                definition.source());
     }
 
     public Collection<Mode> all() {
@@ -177,7 +198,31 @@ public final class ModeRegistry {
     }
 
     public Mode get(String id) {
-        return id == null ? null : modes.get(id.toLowerCase(Locale.ROOT));
+        if (id == null) {
+            return null;
+        }
+        String key = id.toLowerCase(Locale.ROOT);
+        return modes.get(ALIASES.getOrDefault(key, key));
+    }
+
+    /** Modes with a preset kit, which can be queued for and arranged in the layout editor. */
+    public List<Mode> presets() {
+        List<Mode> out = new ArrayList<>();
+        for (Mode mode : modes.values()) {
+            if (mode.isPreset()) {
+                out.add(mode);
+            }
+        }
+        return out;
+    }
+
+    /** Ids of the preset modes, for tab completion of queue and editor commands. */
+    public List<String> presetIds() {
+        List<String> out = new ArrayList<>();
+        for (Mode mode : presets()) {
+            out.add(mode.getId());
+        }
+        return out;
     }
 
     public List<String> ids() {
@@ -205,7 +250,21 @@ public final class ModeRegistry {
     }
 
     private static Definition def(String id, String name, Material icon, String mapType, MatchType type, Consumer<Rules> rules) {
-        return new Definition(id, name, icon, mapType, type, rules);
+        return new Definition(id, name, icon, mapType, type, rules, Mode.Source.KIT);
+    }
+
+    /**
+     * A duel with copies of the players' inventories. Nothing can be dropped, placed or
+     * broken, so no copied item can be left in the arena; the copies are thrown away when the
+     * players get their own inventories back.
+     */
+    private static Definition inventory(String id, String name, Material icon, Mode.Source source) {
+        return new Definition(id, name, icon, "flat", MatchType.STANDARD, r -> {
+            r.setHunger(true);
+            r.setBreakBlocks(false);
+            r.setPlaceBlocks(false);
+            r.setDropItems(false);
+        }, source);
     }
 
     @lombok.Value
@@ -217,5 +276,6 @@ public final class ModeRegistry {
         private final String mapType;
         private final MatchType type;
         private final Consumer<Rules> rules;
+        private final Mode.Source source;
     }
 }

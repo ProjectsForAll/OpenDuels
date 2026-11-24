@@ -17,7 +17,7 @@ public final class KitEditorMenu extends PagedMenu<Mode> {
 
     @Override
     protected List<Mode> entries() {
-        return new ArrayList<>(plugin.getModes().all());
+        return new ArrayList<>(plugin.getModes().presets());
     }
 
     @Override

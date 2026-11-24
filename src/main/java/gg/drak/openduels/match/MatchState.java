@@ -6,7 +6,7 @@ public enum MatchState {
     FIGHTING,
     /** A round is over and the arena is resetting for the next. */
     ROUND_ENDING,
-    /** The match is decided; players return to the lobby shortly. */
+    /** The match is decided; players get their survival state back shortly. */
     ENDING,
     FINISHED
 }

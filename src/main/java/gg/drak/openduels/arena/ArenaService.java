@@ -165,6 +165,16 @@ public final class ArenaService {
         return null;
     }
 
+    /** The arena whose region holds {@code location}, in use or not, or null. */
+    public Arena arenaAt(Location location) {
+        for (Arena arena : arenas.values()) {
+            if (arena.getRegion() != null && arena.getRegion().contains(location)) {
+                return arena;
+            }
+        }
+        return null;
+    }
+
     public boolean hasArenaFor(Mode mode) {
         for (Arena arena : arenas.values()) {
             if (arena.isEnabled() && arena.supports(mode)) {

@@ -2,6 +2,7 @@ package gg.drak.openduels.match;
 
 import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.arena.Arena;
+import gg.drak.openduels.kit.Kit;
 import gg.drak.openduels.match.matches.BedFightMatch;
 import gg.drak.openduels.match.matches.BedRushMatch;
 import gg.drak.openduels.match.matches.BoxingMatch;
@@ -29,18 +30,19 @@ public final class MatchService {
     }
 
     /**
-     * Starts {@code first} against {@code second} in a free arena for {@code mode}.
-     * Returns null, starting nothing, when every suitable arena is busy.
+     * Starts {@code first} against {@code second} in a free arena for {@code mode}. For the
+     * current-inventory modes, {@code first} is the player whose inventory both use.
+     * Returns null, starting nothing, when every suitable arena is busy or a player's
+     * survival state could not be saved.
      */
     public Match start(Mode mode, Player first, Player second, boolean ranked) {
         Arena arena = plugin.getArenas().reserve(mode);
         if (arena == null) {
             return null;
         }
-        // Both players may be in a queue or an editor; pull them out first.
+        // Both players may be queued; pull them out first.
         for (Player player : List.of(first, second)) {
             plugin.getQueues().leave(player, false);
-            plugin.getEditors().cancel(player, false);
             plugin.getDuels().clear(player);
             player.closeInventory();
         }
@@ -69,8 +71,19 @@ public final class MatchService {
                 match = new Match(plugin, id, mode, arena, ranked, first, second);
                 break;
         }
+        // Copies of the inventories as they are now, before the players are stashed and reset.
+        if (mode.getSource() == Mode.Source.SENDER) {
+            Kit kit = Kit.of(first);
+            match.setKits(kit, kit);
+        } else if (mode.getSource() == Mode.Source.OWN) {
+            match.setKits(Kit.of(first), Kit.of(second));
+        }
         matches.add(match);
-        match.start();
+        if (!match.start()) {
+            matches.remove(match);
+            plugin.getArenas().release(arena);
+            return null;
+        }
         return match;
     }
 

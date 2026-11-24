@@ -20,7 +20,7 @@ public final class QueueMenu extends PagedMenu<Mode> {
     @Override
     protected List<Mode> entries() {
         List<Mode> out = new ArrayList<>();
-        for (Mode mode : plugin.getModes().all()) {
+        for (Mode mode : plugin.getModes().presets()) {
             if (!ranked || mode.isRanked()) {
                 out.add(mode);
             }

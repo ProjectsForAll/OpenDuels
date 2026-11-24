@@ -31,7 +31,8 @@ public final class Messages extends SimpleConfiguration {
         d("general.usage", "{prefix}<red>Usage: <white>{usage}</white>");
         d("general.reloaded", "{prefix}<green>Configuration reloaded.");
         d("general.busy", "{prefix}<red>You cannot do that right now.");
-        d("general.must-be-in-lobby", "{prefix}<red>You must be in the lobby to do that.");
+        d("general.must-be-free", "{prefix}<red>You cannot do that while dueling, spectating or editing a kit.");
+        d("general.command-blocked", "{prefix}<red>You cannot use that command right now. Use <white>/leave</white> first.");
         d("general.data-loading", "{prefix}<red>Your data is still loading, try again in a moment.");
 
         d("queue.joined", "{prefix}<gray>Joined the {ranked} queue for {mode}<gray>.");
@@ -56,6 +57,8 @@ public final class Messages extends SimpleConfiguration {
         d("duel.denied", "{prefix}<gray>You denied <white>{player}</white><gray>'s duel request.");
         d("duel.was-denied", "{prefix}<white>{player}</white> <gray>denied your duel request.");
         d("duel.expired", "{prefix}<gray>Your duel request to <white>{player}</white> <gray>expired.");
+        d("duel.empty-inventory", "{prefix}<red>Your inventory is empty, so there is nothing to copy.");
+        d("duel.sender-empty-inventory", "{prefix}<red><white>{player}</white><red>'s inventory is empty now, so the duel cannot start.");
         d("duel.no-arena", "{prefix}<red>There is no free arena for {mode}<red> right now.");
 
         d("match.found", "{prefix}<gray>Match found! <white>{player1}</white> <gray>vs</gray> <white>{player2}</white> <dark_gray>|</dark_gray> {mode} <dark_gray>|</dark_gray> <gray>Arena: <white>{arena}</white>");
@@ -81,6 +84,7 @@ public final class Messages extends SimpleConfiguration {
         d("match.cannot-break", "{prefix}<red>You cannot break that block.");
         d("match.cannot-build-here", "{prefix}<red>You cannot build here.");
         d("match.time-left", "<gray>Time left: <white>{time}</white>");
+        d("match.setup-failed", "{prefix}<red>The match could not start, so everyone got their items back.");
         d("match.not-in-match", "{prefix}<red>You are not in a match.");
 
         d("bridge.scored", "{prefix}<white>{player}</white> <gold>scored!</gold> <dark_gray>|</dark_gray> <white>{score1}</white> <gray>-</gray> <white>{score2}</white>");
@@ -125,8 +129,6 @@ public final class Messages extends SimpleConfiguration {
         d("leaderboard.line", "<yellow>#{rank}</yellow> <white>{player}</white> <dark_gray>-</dark_gray> <gold>{value}</gold>");
         d("leaderboard.empty", "{prefix}<gray>No one is on this leaderboard yet.");
 
-        d("admin.lobby-set", "{prefix}<green>Lobby spawn set.");
-        d("admin.no-lobby", "{prefix}<red>No lobby spawn is set. Use <white>/openduels setlobby</white>.");
         d("admin.arena-created", "{prefix}<green>Created arena <white>{arena}</white><green>.");
         d("admin.arena-exists", "{prefix}<red>Arena <white>{arena}</white> already exists.");
         d("admin.arena-unknown", "{prefix}<red>No arena named <white>{arena}</white>.");
@@ -148,7 +150,6 @@ public final class Messages extends SimpleConfiguration {
         d("admin.help", String.join("<newline>",
                 "<gold><bold>OPENDUELS ADMIN</bold></gold>",
                 "<yellow>/od reload</yellow> <gray>Reload configuration",
-                "<yellow>/od setlobby</yellow> <gray>Set the lobby spawn",
                 "<yellow>/od arena create <name></yellow> <gray>Create an arena",
                 "<yellow>/od arena set <name> <point></yellow> <gray>Set pos1, pos2, spawn1, spawn2, spectator",
                 "<yellow>/od arena point <name> <point></yellow> <gray>Set a named point (bed1, checkpoint1...)",
@@ -158,7 +159,7 @@ public final class Messages extends SimpleConfiguration {
                 "<yellow>/od arena clone <name> <new name> <dx> <dz></yellow> <gray>Copy an arena",
                 "<yellow>/od arena enable|disable|delete|info|tp <name></yellow>",
                 "<yellow>/od arena list</yellow>",
-                "<yellow>/od kit set|reset|give <kit></yellow> <gray>Manage preset kits",
+                "<yellow>/od kit set|reset|give <kit></yellow> <gray>Manage preset kits (give adds to your inventory)",
                 "<yellow>/od resetstats <player></yellow> <gray>Wipe a player's stats",
                 "<yellow>/od endmatch <player></yellow> <gray>Force end a match"));
     }

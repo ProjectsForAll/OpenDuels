@@ -70,8 +70,11 @@ public final class QueueService {
         if (profile.getState() == ProfileState.QUEUED) {
             leave(player, false);
         }
-        if (!profile.isInLobby()) {
-            plugin.getMessages().send(player, "general.must-be-in-lobby");
+        if (!profile.isFree()) {
+            plugin.getMessages().send(player, "general.must-be-free");
+            return;
+        }
+        if (!mode.isPreset()) {
             return;
         }
         if (ranked && !mode.isRanked()) {
@@ -87,12 +90,11 @@ public final class QueueService {
         queue(mode, ranked).add(entry);
         profile.setState(ProfileState.QUEUED);
         profile.setQueue(entry);
-        plugin.getLobby().giveQueueItems(player);
         plugin.getMessages().send(player, "queue.joined", "mode", Text.raw(mode.getDisplayName()), "ranked", label(ranked));
     }
 
-    /** Takes the player out of their queue; with {@code toLobby}, also back to the lobby hotbar. */
-    public void leave(Player player, boolean toLobby) {
+    /** Takes the player out of their queue; with {@code announce}, also tells them. */
+    public void leave(Player player, boolean announce) {
         Profile profile = plugin.getProfiles().get(player);
         if (profile == null || profile.getQueue() == null) {
             return;
@@ -101,9 +103,8 @@ public final class QueueService {
         queue(entry.mode(), entry.ranked()).remove(entry);
         profile.setQueue(null);
         if (profile.getState() == ProfileState.QUEUED) {
-            profile.setState(ProfileState.LOBBY);
-            if (toLobby) {
-                plugin.getLobby().giveLobbyItems(player);
+            profile.setState(ProfileState.FREE);
+            if (announce) {
                 plugin.getMessages().send(player, "queue.left");
             }
         }

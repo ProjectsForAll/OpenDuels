@@ -1,5 +1,6 @@
 package gg.drak.openduels.command;
 
+import gg.drak.openduels.gui.DuelCustomKitMenu;
 import gg.drak.openduels.gui.DuelMenu;
 import gg.drak.openduels.gui.LeaderboardMenu;
 import gg.drak.openduels.gui.QueueMenu;
@@ -23,7 +24,7 @@ public final class PlayerCommands {
     private PlayerCommands() {
     }
 
-    /** {@code /duel <player> (kit)} */
+    /** {@code /duel <player> (kit)}: no kit opens the kit menu; {@code custom} opens the custom kit menu. */
     public static final class Duel extends DuelsCommand {
         public Duel() {
             super("duel", "openduels.duel");
@@ -47,6 +48,10 @@ public final class PlayerCommands {
                 new DuelMenu(player, target).open();
                 return;
             }
+            if (arg(ctx, 1).equalsIgnoreCase(Mode.CUSTOM_ID)) {
+                new DuelCustomKitMenu(player, target).open();
+                return;
+            }
             Mode mode = mode(ctx, arg(ctx, 1));
             if (mode != null) {
                 plugin.getDuels().send(player, target, mode);
@@ -58,8 +63,11 @@ public final class PlayerCommands {
             switch (args(ctx)) {
                 case 1:
                     return onlineNames(arg(ctx, 0));
-                case 2:
-                    return modeIds(arg(ctx, 1));
+                case 2: {
+                    List<String> options = new ArrayList<>(plugin.getModes().ids());
+                    options.addAll(List.of(Mode.CUSTOM_ID, "neth_pot", "smp", "kart", "current_inv_same", "current_inv_different"));
+                    return filter(options, arg(ctx, 1));
+                }
                 default:
                     return List.of();
             }
@@ -129,7 +137,7 @@ public final class PlayerCommands {
                 new QueueMenu(player, ranked).open();
                 return;
             }
-            Mode mode = mode(ctx, arg(ctx, 0));
+            Mode mode = presetMode(ctx, arg(ctx, 0));
             if (mode == null) {
                 return;
             }
@@ -142,7 +150,7 @@ public final class PlayerCommands {
 
         @Override
         protected List<String> complete(CommandContext ctx) {
-            return args(ctx) == 1 ? modeIds(arg(ctx, 0)) : List.of();
+            return args(ctx) == 1 ? presetIds(arg(ctx, 0)) : List.of();
         }
     }
 
@@ -174,7 +182,7 @@ public final class PlayerCommands {
                     if (match != null) {
                         match.removeSpectator(player);
                     }
-                    plugin.getLobby().send(player);
+                    plugin.getStashes().restore(player);
                     msg(ctx, "spectate.stopped");
                     break;
                 }
@@ -182,7 +190,7 @@ public final class PlayerCommands {
                     if (match != null) {
                         match.forfeit(player);
                     }
-                    plugin.getLobby().send(player);
+                    plugin.getStashes().restore(player);
                     break;
                 }
                 default:
@@ -213,8 +221,8 @@ public final class PlayerCommands {
                 return;
             }
             Profile profile = plugin.getProfiles().get(player);
-            if (profile == null || !profile.isInLobby()) {
-                msg(ctx, "general.must-be-in-lobby");
+            if (profile == null || !profile.isFree()) {
+                msg(ctx, "general.must-be-free");
                 return;
             }
             Match match = plugin.getMatches().fighting(target);
@@ -222,8 +230,11 @@ public final class PlayerCommands {
                 msg(ctx, "spectate.not-in-match", "player", target.getName());
                 return;
             }
-            match.addSpectator(player);
-            msg(ctx, "spectate.started", "player", target.getName());
+            if (match.addSpectator(player)) {
+                msg(ctx, "spectate.started", "player", target.getName());
+            } else {
+                msg(ctx, "general.error");
+            }
         }
 
         @Override
@@ -346,7 +357,7 @@ public final class PlayerCommands {
                     plugin.getEditors().cancel(player, true);
                     break;
                 default: {
-                    Mode mode = mode(ctx, arg(ctx, 0));
+                    Mode mode = presetMode(ctx, arg(ctx, 0));
                     if (mode != null) {
                         plugin.getEditors().startLayout(player, mode);
                     }
@@ -361,7 +372,7 @@ public final class PlayerCommands {
                 return List.of();
             }
             List<String> options = new ArrayList<>(List.of("save", "reset", "cancel"));
-            options.addAll(plugin.getModes().ids());
+            options.addAll(plugin.getModes().presetIds());
             return filter(options, arg(ctx, 0));
         }
     }

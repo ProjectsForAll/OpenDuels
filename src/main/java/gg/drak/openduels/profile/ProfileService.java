@@ -85,7 +85,7 @@ public final class ProfileService implements Listener {
         }
         profile.setName(player.getName());
         online.put(player.getUniqueId(), profile);
-        plugin.getLobby().onJoin(player);
+        plugin.getStashes().recover(player);
     }
 
     /** Loads a profile that missed pre-login (a reload, or a slow pre-login) in the background. */
@@ -108,7 +108,7 @@ public final class ProfileService implements Listener {
             Profile profile = new Profile(player.getUniqueId(), player.getName());
             online.put(player.getUniqueId(), profile);
             loadLate(profile);
-            plugin.getLobby().onJoin(player);
+            plugin.getStashes().recover(player);
         }
     }
 
@@ -123,7 +123,10 @@ public final class ProfileService implements Listener {
         preloaded.remove(player.getUniqueId());
     }
 
-    /** Forfeits any match and leaves any queue, spectating session, editor or duel request. */
+    /**
+     * Forfeits any match and leaves any queue, spectating session, editor or duel request,
+     * then gives back the player's survival state.
+     */
     private void leaveEverything(Player player, Profile profile) {
         Match match = profile.getMatch();
         switch (profile.getState()) {
@@ -150,6 +153,11 @@ public final class ProfileService implements Listener {
         }
         plugin.getDuels().clear(player);
         profile.clearActivity();
+        // Player data is saved straight after quitting, so survival items go back now. A dead
+        // player cannot be respawned mid-quit; their stash stays on disk and applies on join.
+        if (!player.isDead()) {
+            plugin.getStashes().restore(player);
+        }
     }
 
     // ---- saving -------------------------------------------------------------------------

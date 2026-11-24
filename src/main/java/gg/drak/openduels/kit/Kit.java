@@ -2,7 +2,9 @@ package gg.drak.openduels.kit;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import lombok.Getter;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.ItemStack;
@@ -95,6 +97,25 @@ public final class Kit {
             pieces[i] = copy(armor[i]);
         }
         inventory.setArmorContents(pieces);
+        player.updateInventory();
+    }
+
+    /** Adds copies of every item to the player's inventory without clearing it; what does not fit drops at their feet. */
+    public void give(Player player) {
+        List<ItemStack> items = new ArrayList<>();
+        for (int i = 0; i < LAYOUT_SLOTS; i++) {
+            if (slot(i) != null) {
+                items.add(slot(i).clone());
+            }
+        }
+        for (ItemStack piece : armor) {
+            if (piece != null) {
+                items.add(piece.clone());
+            }
+        }
+        for (ItemStack overflow : player.getInventory().addItem(items.toArray(new ItemStack[0])).values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), overflow);
+        }
         player.updateInventory();
     }
 

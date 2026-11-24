@@ -5,7 +5,7 @@ main: gg.drak.openduels.OpenDuels
 api-version: '26.3'
 
 author: Drak
-description: 1v1 duels with preset and custom kits, queues, arenas and stats.
+description: 1v1 duels for survival servers with preset, custom and current-inventory kits.
 
 depend: [BukkitOfUtils]
 softdepend: [PlaceholderAPI]
@@ -26,7 +26,7 @@ libraries:
 commands:
   duel:
     description: Challenge a player to a duel
-    usage: /duel <player> (kit)
+    usage: /duel <player> (kit|custom)
     permission: openduels.duel
   accept:
     description: Accept a duel request
@@ -75,7 +75,7 @@ commands:
     permission: openduels.customkit
   openduels:
     description: OpenDuels administration
-    usage: /openduels (reload|setlobby|arena|kit|resetstats|endmatch)
+    usage: /openduels (reload|arena|kit|resetstats|endmatch)
     aliases: [od, duels]
     permission: openduels.admin
 
@@ -97,6 +97,10 @@ permissions:
     default: op
     children:
       openduels.admin.build: true
+      openduels.admin.bypass-commands: true
   openduels.admin.build:
-    description: Build in the lobby while in creative mode
+    description: Use blocks, containers and items inside arena regions outside a match
+    default: op
+  openduels.admin.bypass-commands:
+    description: Use any command while dueling, spectating or editing a kit
     default: op

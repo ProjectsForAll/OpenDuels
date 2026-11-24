@@ -125,4 +125,18 @@ public abstract class DuelsCommand extends SimplifiedCommand {
     protected List<String> modeIds(String prefix) {
         return filter(plugin.getModes().ids(), prefix);
     }
+
+    /** A mode with a preset kit, or null after telling the sender there is none by that name. */
+    protected Mode presetMode(CommandContext ctx, String id) {
+        Mode mode = plugin.getModes().get(id);
+        if (mode == null || !mode.isPreset()) {
+            msg(ctx, "general.unknown-mode", "mode", id);
+            return null;
+        }
+        return mode;
+    }
+
+    protected List<String> presetIds(String prefix) {
+        return filter(plugin.getModes().presetIds(), prefix);
+    }
 }

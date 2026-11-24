@@ -29,7 +29,7 @@ public final class Profile {
     private final Map<String, Layout> layouts = new ConcurrentHashMap<>();
     private final List<CustomKit> customKits = new CopyOnWriteArrayList<>();
 
-    private ProfileState state = ProfileState.LOBBY;
+    private ProfileState state = ProfileState.FREE;
     /** The match being played, or watched while {@link ProfileState#SPECTATING}. */
     private Match match;
     private QueueEntry queue;
@@ -53,13 +53,13 @@ public final class Profile {
         return null;
     }
 
-    public boolean isInLobby() {
-        return state == ProfileState.LOBBY;
+    public boolean isFree() {
+        return state == ProfileState.FREE;
     }
 
-    /** Back to the plain lobby state, dropping any match, queue or editor reference. */
+    /** Back to free survival play, dropping any match, queue or editor reference. */
     public void clearActivity() {
-        state = ProfileState.LOBBY;
+        state = ProfileState.FREE;
         match = null;
         queue = null;
         edit = null;

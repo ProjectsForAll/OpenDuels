@@ -124,6 +124,15 @@ public final class MatchListener implements Listener {
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onTeleport(PlayerTeleportEvent event) {
+        if (event.getCause() == PlayerTeleportEvent.TeleportCause.SPECTATE) {
+            // Spectators and dead fighters cannot use the spectator menu to leave the arena.
+            Match watched = plugin.getMatches().involved(event.getPlayer());
+            if (watched != null && watched.getArena().getRegion() != null
+                    && !watched.getArena().getRegion().containsColumn(event.getTo())) {
+                event.setCancelled(true);
+            }
+            return;
+        }
         if (event.getCause() != PlayerTeleportEvent.TeleportCause.ENDER_PEARL
                 && event.getCause() != PlayerTeleportEvent.TeleportCause.CONSUMABLE_EFFECT) {
             return;

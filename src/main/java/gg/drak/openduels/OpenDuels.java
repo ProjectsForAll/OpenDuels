@@ -15,8 +15,9 @@ import gg.drak.openduels.match.MatchListener;
 import gg.drak.openduels.match.MatchService;
 import gg.drak.openduels.mode.ModeRegistry;
 import gg.drak.openduels.papi.PlaceholderHook;
-import gg.drak.openduels.profile.LobbyService;
 import gg.drak.openduels.profile.ProfileService;
+import gg.drak.openduels.profile.StashService;
+import gg.drak.openduels.profile.SurvivalGuard;
 import gg.drak.openduels.queue.QueueService;
 import gg.drak.openduels.storage.DataService;
 import gg.drak.openduels.util.Tasks;
@@ -25,7 +26,9 @@ import host.plas.bou.libs.usched.scheduling.tasks.MyScheduledTask;
 import lombok.Getter;
 
 /**
- * OpenDuels: 1v1 duels with preset and custom kits, queues, arenas and stored stats.
+ * OpenDuels for survival servers: players challenge each other with {@code /duel}, fight
+ * in an arena with a preset kit, a custom kit or copies of their own inventories, and get
+ * their survival state back afterwards. Queues, arenas and stored stats work as before.
  *
  * <p>Services are created in dependency order in {@link #onBaseEnabled()}; anything that
  * needs another service reaches it through the getters here.
@@ -43,7 +46,7 @@ public final class OpenDuels extends BetterPlugin {
     private ModeRegistry modes;
     private ArenaService arenas;
     private ProfileService profiles;
-    private LobbyService lobby;
+    private StashService stashes;
     private EditorService editors;
     private MatchService matches;
     private QueueService queues;
@@ -64,7 +67,7 @@ public final class OpenDuels extends BetterPlugin {
         modes = new ModeRegistry(modesConfig);
         arenas = new ArenaService(this);
         profiles = new ProfileService(this);
-        lobby = new LobbyService(this);
+        stashes = new StashService(this);
         editors = new EditorService(this);
         matches = new MatchService(this);
         queues = new QueueService(this);
@@ -72,7 +75,7 @@ public final class OpenDuels extends BetterPlugin {
         registerFactory("golden-head", () -> GoldenHead.create(1));
 
         registerListener(profiles);
-        registerListener(lobby);
+        registerListener(new SurvivalGuard(this));
         registerListener(editors);
         registerListener(new MatchListener(this));
 
@@ -117,6 +120,15 @@ public final class OpenDuels extends BetterPlugin {
         }
         if (matches != null) {
             matches.stopAll();
+        }
+        if (editors != null) {
+            for (org.bukkit.entity.Player player : getServer().getOnlinePlayers()) {
+                editors.cancel(player, false);
+            }
+        }
+        if (stashes != null) {
+            // Before the server saves and kicks players, so nobody keeps duel items.
+            stashes.restoreAll(getServer().getOnlinePlayers());
         }
         if (data != null) {
             data.shutdown();

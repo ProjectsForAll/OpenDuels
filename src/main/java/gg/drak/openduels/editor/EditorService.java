@@ -21,8 +21,6 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
-import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.inventory.InventoryType;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 
@@ -31,8 +29,10 @@ import org.bukkit.event.player.PlayerInteractEvent;
  * records only the arrangement. The custom kit builder starts from an empty (or the saved)
  * kit and fills it from the {@link PaletteMenu}; dropping an item deletes it.
  *
- * <p>Editing happens in the player's real inventory, so while editing they cannot use,
- * place or pick up anything, and a layout can only be saved when it holds exactly the kit.
+ * <p>Editing happens in the player's real inventory: their survival state is stashed first
+ * and given back when they save or cancel. While editing they cannot use, place or pick up
+ * anything ({@link gg.drak.openduels.profile.SurvivalGuard} covers containers, entities and
+ * commands), and a layout can only be saved when it holds exactly the kit.
  */
 public final class EditorService implements Listener {
     private static final Pattern KIT_NAME = Pattern.compile("[A-Za-z0-9 _-]{1,24}");
@@ -53,8 +53,8 @@ public final class EditorService implements Listener {
     }
 
     private boolean ready(Player player, Profile profile) {
-        if (profile == null || !profile.isInLobby()) {
-            plugin.getMessages().send(player, "general.must-be-in-lobby");
+        if (profile == null || !profile.isFree()) {
+            plugin.getMessages().send(player, "general.must-be-free");
             return false;
         }
         if (!profile.isLoaded() && plugin.getData().isAvailable()) {
@@ -69,6 +69,10 @@ public final class EditorService implements Listener {
     public void startLayout(Player player, Mode mode) {
         Profile profile = plugin.getProfiles().get(player);
         if (!ready(player, profile)) {
+            return;
+        }
+        if (!plugin.getStashes().stash(player)) {
+            plugin.getMessages().send(player, "general.error");
             return;
         }
         profile.setState(ProfileState.EDITING);
@@ -92,6 +96,10 @@ public final class EditorService implements Listener {
             return;
         }
         String kitName = existing != null ? existing.getName() : name;
+        if (!plugin.getStashes().stash(player)) {
+            plugin.getMessages().send(player, "general.error");
+            return;
+        }
         profile.setState(ProfileState.EDITING);
         profile.setEdit(EditSession.custom(slot, kitName));
         PlayerReset.reset(player, GameMode.ADVENTURE);
@@ -145,7 +153,7 @@ public final class EditorService implements Listener {
             plugin.getProfiles().saveCustomKit(profile, saved);
             plugin.getMessages().send(player, "editor.custom-saved", "name", saved.getName());
         }
-        plugin.getLobby().send(player);
+        plugin.getStashes().restore(player);
     }
 
     /** Layout editor only: back to the default arrangement, and forget the saved one. */
@@ -161,20 +169,23 @@ public final class EditorService implements Listener {
         plugin.getMessages().send(player, "editor.layout-reset", "mode", Text.raw(mode.getDisplayName()));
     }
 
-    /** Leaves the editor without saving; with {@code toLobby}, also returns to the lobby. */
-    public void cancel(Player player, boolean toLobby) {
+    /**
+     * Leaves the editor without saving; with {@code restore}, also gives the player their
+     * survival state back. Callers passing false restore it themselves.
+     */
+    public void cancel(Player player, boolean restore) {
         Profile profile = editing(player);
         if (profile == null) {
-            if (toLobby) {
+            if (restore) {
                 plugin.getMessages().send(player, "editor.not-editing");
             }
             return;
         }
         profile.setEdit(null);
-        profile.setState(ProfileState.LOBBY);
-        if (toLobby) {
+        profile.setState(ProfileState.FREE);
+        if (restore) {
             plugin.getMessages().send(player, "editor.cancelled");
-            plugin.getLobby().send(player);
+            plugin.getStashes().restore(player);
         }
     }
 
@@ -233,16 +244,6 @@ public final class EditorService implements Listener {
     public void onFood(FoodLevelChangeEvent event) {
         Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
         if (player != null && editing(player) != null) {
-            event.setCancelled(true);
-        }
-    }
-
-    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
-    public void onOpen(InventoryOpenEvent event) {
-        Player player = event.getPlayer() instanceof Player ? (Player) event.getPlayer() : null;
-        if (player != null && editing(player) != null
-                && event.getInventory().getType() != InventoryType.CHEST) {
-            // Menus are chests; anything else (ender chests, crafting stations) could store or create items.
             event.setCancelled(true);
         }
     }

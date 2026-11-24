@@ -16,9 +16,9 @@ import java.util.Locale;
 import org.bukkit.Location;
 import org.bukkit.entity.Player;
 
-/** {@code /openduels}: reloading, the lobby spawn, arena setup, preset kits and player data. */
+/** {@code /openduels}: reloading, arena setup, preset kits and player data. */
 public final class AdminCommand extends DuelsCommand {
-    private static final List<String> SUBCOMMANDS = List.of("help", "reload", "setlobby", "arena", "kit", "resetstats", "endmatch");
+    private static final List<String> SUBCOMMANDS = List.of("help", "reload", "arena", "kit", "resetstats", "endmatch");
     private static final List<String> ARENA_ACTIONS = List.of(
             "create", "delete", "set", "point", "region", "types", "voidy", "buildlimit", "save", "enable", "disable",
             "info", "list", "tp", "clone");
@@ -36,14 +36,6 @@ public final class AdminCommand extends DuelsCommand {
             case "reload": {
                 plugin.reloadAll();
                 msg(ctx, "general.reloaded");
-                break;
-            }
-            case "setlobby": {
-                Player player = player(ctx);
-                if (player != null) {
-                    plugin.getMainConfig().setLobbySpawn(player.getLocation());
-                    msg(ctx, "admin.lobby-set");
-                }
                 break;
             }
             case "arena":
@@ -345,7 +337,7 @@ public final class AdminCommand extends DuelsCommand {
             return;
         }
         String action = arg(ctx, 1).toLowerCase(Locale.ROOT);
-        Mode mode = args(ctx) > 2 ? mode(ctx, arg(ctx, 2)) : null;
+        Mode mode = args(ctx) > 2 ? presetMode(ctx, arg(ctx, 2)) : null;
         if (mode == null) {
             if (args(ctx) <= 2) {
                 usage(ctx, "/od kit <set|reset|give> <kit>");
@@ -366,7 +358,7 @@ public final class AdminCommand extends DuelsCommand {
                     break;
                 }
                 case "give": {
-                    mode.kit().apply(player, null);
+                    mode.kit().give(player);
                     msg(ctx, "admin.kit-given", "mode", modeName);
                     break;
                 }
@@ -422,7 +414,7 @@ public final class AdminCommand extends DuelsCommand {
                 if (count == 2) {
                     return filter(List.of("set", "reset", "give"), arg(ctx, 1));
                 }
-                return count == 3 ? modeIds(arg(ctx, 2)) : List.of();
+                return count == 3 ? presetIds(arg(ctx, 2)) : List.of();
             }
             case "resetstats": case "endmatch": {
                 return count == 2 ? onlineNames(arg(ctx, 1)) : List.of();
