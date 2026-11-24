@@ -147,21 +147,37 @@ public final class Messages extends SimpleConfiguration {
         d("admin.kit-given", "{prefix}<gray>Gave you the {mode} <gray>kit.");
         d("admin.stats-reset", "{prefix}<yellow>Reset the stats of <white>{player}</white><yellow>.");
         d("admin.match-ended", "{prefix}<yellow>Ended the match of <white>{player}</white><yellow>.");
-        d("admin.help", String.join("<newline>",
-                "<gold><bold>OPENDUELS ADMIN</bold></gold>",
-                "<yellow>/od reload</yellow> <gray>Reload configuration",
-                "<yellow>/od arena create <name></yellow> <gray>Create an arena",
-                "<yellow>/od arena set <name> <point></yellow> <gray>Set pos1, pos2, spawn1, spawn2, spectator",
-                "<yellow>/od arena point <name> <point></yellow> <gray>Set a named point (bed1, checkpoint1...)",
-                "<yellow>/od arena region <name> <region> <pos1|pos2></yellow> <gray>Set a named region corner (goal1, goal2)",
-                "<yellow>/od arena types <name> <types></yellow> <gray>Comma separated map types",
-                "<yellow>/od arena save <name></yellow> <gray>Snapshot the arena blocks",
-                "<yellow>/od arena clone <name> <new name> <dx> <dz></yellow> <gray>Copy an arena",
-                "<yellow>/od arena enable|disable|delete|info|tp <name></yellow>",
-                "<yellow>/od arena list</yellow>",
-                "<yellow>/od kit set|reset|give <kit></yellow> <gray>Manage preset kits (give adds to your inventory)",
-                "<yellow>/od resetstats <player></yellow> <gray>Wipe a player's stats",
-                "<yellow>/od endmatch <player></yellow> <gray>Force end a match"));
+        // Admin help is one key per subcommand, so each sender sees only the lines they may use.
+        d("admin.help-header", "<gold><bold>OPENDUELS ADMIN</bold></gold>");
+        d("admin.help-reload", "<yellow>/duels admin reload</yellow> <gray>Reload configuration");
+        d("admin.help-arena", String.join("<newline>",
+                "<yellow>/duels admin arena create <name></yellow> <gray>Create an arena",
+                "<yellow>/duels admin arena set <arena> <point></yellow> <gray>Set pos1, pos2, spawn1, spawn2, spectator",
+                "<yellow>/duels admin arena point <arena> <point></yellow> <gray>Set a named point (bed1, checkpoint1...)",
+                "<yellow>/duels admin arena region <arena> <region> <pos1|pos2></yellow> <gray>Set a named region corner (goal1, goal2)",
+                "<yellow>/duels admin arena types <arena> <types></yellow> <gray>Comma separated map types",
+                "<yellow>/duels admin arena voidy|buildlimit <arena> (y)</yellow> <gray>Override the void or build height",
+                "<yellow>/duels admin arena save <arena></yellow> <gray>Snapshot the arena blocks",
+                "<yellow>/duels admin arena clone <arena> <new name> <dx> <dz></yellow> <gray>Copy an arena",
+                "<yellow>/duels admin arena enable|disable|delete|info|tp <arena></yellow>",
+                "<yellow>/duels admin arena list</yellow>"));
+        d("admin.help-kit", "<yellow>/duels admin kit set|reset|give <kit></yellow> <gray>Manage preset kits (give adds to your inventory)");
+        d("admin.help-resetstats", "<yellow>/duels admin resetstats <player></yellow> <gray>Wipe a player's stats");
+        d("admin.help-endmatch", "<yellow>/duels admin endmatch <player></yellow> <gray>Force end a match");
+        d("admin.help-edit", "<yellow>/duels admin edit <arena></yellow> <gray>Edit an arena in place");
+        d("admin.help-wand", "<yellow>/duels admin wand</yellow> <gray>Get the arena selection wand");
+
+        d("help.player", String.join("<newline>",
+                "<gold><bold>DUELS</bold></gold>",
+                "<yellow>/duel <player> (kit)</yellow> <gray>Challenge a player",
+                "<yellow>/accept (player)</yellow> <gray>or</gray> <yellow>/deny (player)</yellow> <gray>Answer a duel request",
+                "<yellow>/queue (kit)</yellow> <gray>or</gray> <yellow>/ranked (kit)</yellow> <gray>Join a queue",
+                "<yellow>/leave</yellow> <gray>Leave your queue, match, editor or spectating",
+                "<yellow>/spectate <player></yellow> <gray>Watch a match",
+                "<yellow>/stats (player)</yellow> <gray>or</gray> <yellow>/leaderboard (kit) (stat)</yellow> <gray>View stats",
+                "<yellow>/kiteditor (kit)</yellow> <gray>Arrange your kit layouts",
+                "<yellow>/customkit</yellow> <gray>Build your own kits"));
+        d("help.admin-hint", "<yellow>/duels admin</yellow> <gray>Administration commands");
     }
 
     private static void d(String key, String value) {

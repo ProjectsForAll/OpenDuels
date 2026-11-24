@@ -16,7 +16,7 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * The preset kit of each mode. A kit is its built-in default unless an admin replaced it
- * with {@code /od kit set}, which stores it in {@code kits/<mode>.kit}.
+ * with {@code /duels admin kit set}, which stores it in {@code kits/<mode>.kit}.
  */
 public final class KitService {
     private final OpenDuels plugin;

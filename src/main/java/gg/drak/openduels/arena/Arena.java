@@ -122,7 +122,7 @@ public final class Arena {
             missing.add("spawn2");
         }
         if (snapshot == null) {
-            missing.add("snapshot (/od arena save)");
+            missing.add("snapshot (/duels admin arena save)");
         }
         switch (mapType) {
             case "bedfight": {

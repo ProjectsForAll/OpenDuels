@@ -74,10 +74,9 @@ commands:
     aliases: [customkits, ck]
     permission: openduels.customkit
   openduels:
-    description: OpenDuels administration
-    usage: /openduels (reload|arena|kit|resetstats|endmatch)
+    description: OpenDuels help and administration
+    usage: /duels (help|admin <subcommand>)
     aliases: [od, duels]
-    permission: openduels.admin
 
 permissions:
   openduels.player:
@@ -96,8 +95,45 @@ permissions:
     description: Administration commands
     default: op
     children:
+      openduels.commands.admin.*: true
       openduels.admin.build: true
       openduels.admin.bypass-commands: true
+  openduels.commands.admin.*:
+    description: Every /duels admin subcommand
+    default: op
+    children:
+      openduels.commands.admin.help: true
+      openduels.commands.admin.reload: true
+      openduels.commands.admin.arena: true
+      openduels.commands.admin.kit: true
+      openduels.commands.admin.resetstats: true
+      openduels.commands.admin.endmatch: true
+      openduels.commands.admin.edit: true
+      openduels.commands.admin.wand: true
+  openduels.commands.admin.help:
+    description: /duels admin help
+    default: op
+  openduels.commands.admin.reload:
+    description: /duels admin reload
+    default: op
+  openduels.commands.admin.arena:
+    description: /duels admin arena, to create and set up arenas
+    default: op
+  openduels.commands.admin.kit:
+    description: /duels admin kit, to set, reset and give preset kits
+    default: op
+  openduels.commands.admin.resetstats:
+    description: /duels admin resetstats, to wipe a player's stats
+    default: op
+  openduels.commands.admin.endmatch:
+    description: /duels admin endmatch, to force end a match
+    default: op
+  openduels.commands.admin.edit:
+    description: /duels admin edit, to edit an arena in place
+    default: op
+  openduels.commands.admin.wand:
+    description: /duels admin wand, to get the arena selection wand
+    default: op
   openduels.admin.build:
     description: Use blocks, containers and items inside arena regions outside a match
     default: op

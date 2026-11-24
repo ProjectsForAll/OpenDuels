@@ -18,7 +18,7 @@ import org.bukkit.potion.PotionType;
 
 /**
  * The built-in loadout of every mode, matching PeakPVP Practice's preset kits. Admins can
- * replace any of them in game with {@code /od kit set <kit>}.
+ * replace any of them in game with {@code /duels admin kit set <kit>}.
  */
 @UtilityClass
 public class DefaultKits {

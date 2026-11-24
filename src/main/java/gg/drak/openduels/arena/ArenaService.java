@@ -98,7 +98,7 @@ public final class ArenaService {
                 try {
                     arena.setSnapshot(ArenaSnapshot.load(snapshotFile));
                 } catch (IOException exception) {
-                    plugin.logSevere("Could not load the snapshot of arena " + key + "; run /od arena save " + key, exception);
+                    plugin.logSevere("Could not load the snapshot of arena " + key + "; run /duels admin arena save " + key, exception);
                 }
             }
             arenas.put(key.toLowerCase(Locale.ROOT), arena);

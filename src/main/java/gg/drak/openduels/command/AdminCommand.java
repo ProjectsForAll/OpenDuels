@@ -14,11 +14,21 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import org.bukkit.Location;
+import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-/** {@code /openduels}: reloading, arena setup, preset kits and player data. */
+/**
+ * {@code /duels} (also {@code /openduels}, {@code /od}): player help, and under
+ * {@code /duels admin} reloading, arena setup, preset kits and player data.
+ *
+ * <p>The base command needs no permission. Each admin subcommand is gated by
+ * {@code openduels.commands.admin.<subcommand>}, checked here and in completion.
+ */
 public final class AdminCommand extends DuelsCommand {
-    private static final List<String> SUBCOMMANDS = List.of("help", "reload", "arena", "kit", "resetstats", "endmatch");
+    /** Every admin subcommand node is this prefix plus the subcommand name. */
+    public static final String ADMIN_NODE = "openduels.commands.admin.";
+    private static final List<String> ADMIN_SUBCOMMANDS = List.of(
+            "help", "reload", "arena", "kit", "resetstats", "endmatch", "edit", "wand");
     private static final List<String> ARENA_ACTIONS = List.of(
             "create", "delete", "set", "point", "region", "types", "voidy", "buildlimit", "save", "enable", "disable",
             "info", "list", "tp", "clone");
@@ -27,12 +37,58 @@ public final class AdminCommand extends DuelsCommand {
             "flat", "terrain", "vanilla", "sumo", "spleef", "bridge", "bedfight", "bedrush", "custom");
 
     public AdminCommand() {
-        super("openduels", "openduels.admin");
+        super("openduels", null);
     }
 
     @Override
     protected void execute(CommandContext ctx) {
-        switch (arg(ctx, 0).toLowerCase(Locale.ROOT)) {
+        if (arg(ctx, 0).equalsIgnoreCase("admin")) {
+            admin(ctx);
+            return;
+        }
+        msg(ctx, "help.player");
+        if (anyAdmin(ctx.getCommandSender())) {
+            msg(ctx, "help.admin-hint");
+        }
+    }
+
+    // ---- permissions and arguments ------------------------------------------------------
+
+    private static boolean can(CommandSender sender, String subcommand) {
+        return sender.hasPermission(ADMIN_NODE + subcommand);
+    }
+
+    private static boolean anyAdmin(CommandSender sender) {
+        for (String subcommand : ADMIN_SUBCOMMANDS) {
+            if (can(sender, subcommand)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** Argument {@code index} after {@code admin}. */
+    private static String a(CommandContext ctx, int index) {
+        return arg(ctx, index + 1);
+    }
+
+    /** How many arguments follow {@code admin}. */
+    private static int n(CommandContext ctx) {
+        return Math.max(0, args(ctx) - 1);
+    }
+
+    // ---- admin --------------------------------------------------------------------------
+
+    private void admin(CommandContext ctx) {
+        String subcommand = a(ctx, 0).toLowerCase(Locale.ROOT);
+        if (subcommand.isEmpty()) {
+            subcommand = "help";
+        }
+        if (ADMIN_SUBCOMMANDS.contains(subcommand) && !can(ctx.getCommandSender(), subcommand)) {
+            msg(ctx, "general.no-permission");
+            return;
+        }
+        switch (subcommand) {
             case "reload": {
                 plugin.reloadAll();
                 msg(ctx, "general.reloaded");
@@ -45,11 +101,11 @@ public final class AdminCommand extends DuelsCommand {
                 kit(ctx);
                 break;
             case "resetstats": {
-                if (args(ctx) < 2) {
-                    usage(ctx, "/od resetstats <player>");
+                if (n(ctx) < 2) {
+                    usage(ctx, "/duels admin resetstats <player>");
                     return;
                 }
-                String name = arg(ctx, 1);
+                String name = a(ctx, 1);
                 plugin.getProfiles().resetStats(name).whenComplete((done, error) -> Tasks.sync(() -> {
                     if (error != null || !Boolean.TRUE.equals(done)) {
                         msg(ctx, "stats.not-found", "player", name);
@@ -61,10 +117,10 @@ public final class AdminCommand extends DuelsCommand {
                 break;
             }
             case "endmatch": {
-                Player target = args(ctx) > 1 ? online(ctx, arg(ctx, 1)) : null;
+                Player target = n(ctx) > 1 ? online(ctx, a(ctx, 1)) : null;
                 if (target == null) {
-                    if (args(ctx) < 2) {
-                        usage(ctx, "/od endmatch <player>");
+                    if (n(ctx) < 2) {
+                        usage(ctx, "/duels admin endmatch <player>");
                     }
                     return;
                 }
@@ -78,8 +134,23 @@ public final class AdminCommand extends DuelsCommand {
                 break;
             }
             default:
-                msg(ctx, "admin.help");
+                adminHelp(ctx);
                 break;
+        }
+    }
+
+    /** The help lines of every admin subcommand the sender may use. */
+    private void adminHelp(CommandContext ctx) {
+        CommandSender sender = ctx.getCommandSender();
+        if (!anyAdmin(sender)) {
+            msg(ctx, "general.no-permission");
+            return;
+        }
+        msg(ctx, "admin.help-header");
+        for (String subcommand : ADMIN_SUBCOMMANDS) {
+            if (!subcommand.equals("help") && can(sender, subcommand)) {
+                msg(ctx, "admin.help-" + subcommand);
+            }
         }
     }
 
@@ -87,21 +158,21 @@ public final class AdminCommand extends DuelsCommand {
 
     private void arena(CommandContext ctx) {
         ArenaService arenas = plugin.getArenas();
-        String action = arg(ctx, 1).toLowerCase(Locale.ROOT);
+        String action = a(ctx, 1).toLowerCase(Locale.ROOT);
         if (action.equals("list")) {
             msg(ctx, "admin.arena-list", "arenas", arenas.names().isEmpty() ? "none" : String.join(", ", arenas.names()));
             return;
         }
-        if (args(ctx) < 3 || !ARENA_ACTIONS.contains(action)) {
-            msg(ctx, "admin.help");
+        if (n(ctx) < 3 || !ARENA_ACTIONS.contains(action)) {
+            msg(ctx, "admin.help-arena");
             return;
         }
-        String name = arg(ctx, 2);
+        String name = a(ctx, 2);
         if (action.equals("create")) {
             if (arenas.get(name) != null) {
                 msg(ctx, "admin.arena-exists", "arena", name);
             } else if (!name.matches("[A-Za-z0-9_-]{1,32}")) {
-                usage(ctx, "/od arena create <name>");
+                usage(ctx, "/duels admin arena create <name>");
             } else {
                 arenas.create(name);
                 msg(ctx, "admin.arena-created", "arena", name);
@@ -133,12 +204,12 @@ public final class AdminCommand extends DuelsCommand {
                 break;
             case "point": {
                 Player player = player(ctx);
-                String point = arg(ctx, 3).toLowerCase(Locale.ROOT);
+                String point = a(ctx, 3).toLowerCase(Locale.ROOT);
                 if (player == null) {
                     return;
                 }
                 if (point.isEmpty()) {
-                    usage(ctx, "/od arena point <name> <point>");
+                    usage(ctx, "/duels admin arena point <arena> <point>");
                     return;
                 }
                 arena.getPoints().put(point, Locations.write(Locations.centred(player.getLocation())));
@@ -148,13 +219,13 @@ public final class AdminCommand extends DuelsCommand {
             }
             case "region": {
                 Player player = player(ctx);
-                String region = arg(ctx, 3).toLowerCase(Locale.ROOT);
-                String corner = arg(ctx, 4).toLowerCase(Locale.ROOT);
+                String region = a(ctx, 3).toLowerCase(Locale.ROOT);
+                String corner = a(ctx, 4).toLowerCase(Locale.ROOT);
                 if (player == null) {
                     return;
                 }
                 if (region.isEmpty() || !(corner.equals("pos1") || corner.equals("pos2"))) {
-                    usage(ctx, "/od arena region <name> <region> <pos1|pos2>");
+                    usage(ctx, "/duels admin arena region <arena> <region> <pos1|pos2>");
                     return;
                 }
                 String[] corners = arena.getRegionCorners().computeIfAbsent(region, ignored -> new String[2]);
@@ -164,12 +235,12 @@ public final class AdminCommand extends DuelsCommand {
                 break;
             }
             case "types": {
-                if (args(ctx) < 4) {
-                    usage(ctx, "/od arena types <name> <types>");
+                if (n(ctx) < 4) {
+                    usage(ctx, "/duels admin arena types <arena> <types>");
                     return;
                 }
                 arena.getTypes().clear();
-                for (String type : ctx.concatFrom(3).toLowerCase(Locale.ROOT).split("[,\\s]+")) {
+                for (String type : ctx.concatFrom(4).toLowerCase(Locale.ROOT).split("[,\\s]+")) {
                     if (!type.isBlank()) {
                         arena.getTypes().add(type.trim());
                     }
@@ -181,9 +252,9 @@ public final class AdminCommand extends DuelsCommand {
             case "voidy": case "buildlimit": {
                 Integer value;
                 try {
-                    value = arg(ctx, 3).isEmpty() || arg(ctx, 3).equalsIgnoreCase("default") ? null : Integer.parseInt(arg(ctx, 3));
+                    value = a(ctx, 3).isEmpty() || a(ctx, 3).equalsIgnoreCase("default") ? null : Integer.parseInt(a(ctx, 3));
                 } catch (NumberFormatException exception) {
-                    usage(ctx, "/od arena " + action + " <name> (y)");
+                    usage(ctx, "/duels admin arena " + action + " <arena> (y)");
                     return;
                 }
                 if (action.equals("voidy")) {
@@ -240,14 +311,14 @@ public final class AdminCommand extends DuelsCommand {
                 cloneArena(ctx, arena);
                 break;
             default:
-                msg(ctx, "admin.help");
+                msg(ctx, "admin.help-arena");
                 break;
         }
     }
 
     private void setPoint(CommandContext ctx, Arena arena) {
         Player player = player(ctx);
-        String point = arg(ctx, 3).toLowerCase(Locale.ROOT);
+        String point = a(ctx, 3).toLowerCase(Locale.ROOT);
         if (player == null) {
             return;
         }
@@ -269,7 +340,7 @@ public final class AdminCommand extends DuelsCommand {
                 arena.setSpectator(Locations.write(here));
                 break;
             default: {
-                usage(ctx, "/od arena set <name> <pos1|pos2|spawn1|spawn2|spectator>");
+                usage(ctx, "/duels admin arena set <arena> <pos1|pos2|spawn1|spawn2|spectator>");
                 return;
             }
         }
@@ -278,11 +349,11 @@ public final class AdminCommand extends DuelsCommand {
     }
 
     private void cloneArena(CommandContext ctx, Arena source) {
-        if (args(ctx) < 6) {
-            usage(ctx, "/od arena clone <name> <new name> <dx> <dz>");
+        if (n(ctx) < 6) {
+            usage(ctx, "/duels admin arena clone <arena> <new name> <dx> <dz>");
             return;
         }
-        String name = arg(ctx, 3);
+        String name = a(ctx, 3);
         if (plugin.getArenas().get(name) != null) {
             msg(ctx, "admin.arena-exists", "arena", name);
             return;
@@ -294,10 +365,10 @@ public final class AdminCommand extends DuelsCommand {
         int dx;
         int dz;
         try {
-            dx = Integer.parseInt(arg(ctx, 4));
-            dz = Integer.parseInt(arg(ctx, 5));
+            dx = Integer.parseInt(a(ctx, 4));
+            dz = Integer.parseInt(a(ctx, 5));
         } catch (NumberFormatException exception) {
-            usage(ctx, "/od arena clone <name> <new name> <dx> <dz>");
+            usage(ctx, "/duels admin arena clone <arena> <new name> <dx> <dz>");
             return;
         }
         Arena copy = plugin.getArenas().cloneArena(source, name, dx, dz, () ->
@@ -336,11 +407,11 @@ public final class AdminCommand extends DuelsCommand {
         if (player == null) {
             return;
         }
-        String action = arg(ctx, 1).toLowerCase(Locale.ROOT);
-        Mode mode = args(ctx) > 2 ? presetMode(ctx, arg(ctx, 2)) : null;
+        String action = a(ctx, 1).toLowerCase(Locale.ROOT);
+        Mode mode = n(ctx) > 2 ? presetMode(ctx, a(ctx, 2)) : null;
         if (mode == null) {
-            if (args(ctx) <= 2) {
-                usage(ctx, "/od kit <set|reset|give> <kit>");
+            if (n(ctx) <= 2) {
+                usage(ctx, "/duels admin kit <set|reset|give> <kit>");
             }
             return;
         }
@@ -363,7 +434,7 @@ public final class AdminCommand extends DuelsCommand {
                     break;
                 }
                 default:
-                    usage(ctx, "/od kit <set|reset|give> <kit>");
+                    usage(ctx, "/duels admin kit <set|reset|give> <kit>");
                     break;
             }
         } catch (java.io.IOException exception) {
@@ -376,52 +447,76 @@ public final class AdminCommand extends DuelsCommand {
 
     @Override
     protected List<String> complete(CommandContext ctx) {
-        int count = args(ctx);
-        String first = arg(ctx, 0).toLowerCase(Locale.ROOT);
-        if (count == 1) {
-            return filter(SUBCOMMANDS, first);
-        }
-        switch (first) {
-            case "arena": {
-                String action = arg(ctx, 1).toLowerCase(Locale.ROOT);
-                if (count == 2) {
-                    return filter(ARENA_ACTIONS, action);
-                }
-                if (count == 3 && !action.equals("create") && !action.equals("list")) {
-                    return filter(plugin.getArenas().names(), arg(ctx, 2));
-                }
-                if (count == 4) {
-                    switch (action) {
-                        case "set":
-                            return filter(SET_POINTS, arg(ctx, 3));
-                        case "point":
-                            return filter(Arrays.asList("bed1", "bed2", "checkpoint1", "checkpoint2", "checkpoint3",
-                                "checkpoint4", "checkpoint5"), arg(ctx, 3));
-                        case "region":
-                            return filter(List.of("goal1", "goal2"), arg(ctx, 3));
-                        case "types":
-                            return filter(MAP_TYPES, arg(ctx, 3));
-                        default:
-                            return List.of();
-                    }
-                }
-                if (count == 5 && action.equals("region")) {
-                    return filter(List.of("pos1", "pos2"), arg(ctx, 4));
-                }
-                return List.of();
+        CommandSender sender = ctx.getCommandSender();
+        if (args(ctx) <= 1) {
+            List<String> options = new ArrayList<>();
+            options.add("help");
+            if (anyAdmin(sender)) {
+                options.add("admin");
             }
+            return filter(options, arg(ctx, 0));
+        }
+        if (!arg(ctx, 0).equalsIgnoreCase("admin")) {
+            return List.of();
+        }
+        int count = n(ctx);
+        String subcommand = a(ctx, 0).toLowerCase(Locale.ROOT);
+        if (count == 1) {
+            List<String> allowed = new ArrayList<>();
+            for (String option : ADMIN_SUBCOMMANDS) {
+                if (can(sender, option)) {
+                    allowed.add(option);
+                }
+            }
+            return filter(allowed, subcommand);
+        }
+        if (!ADMIN_SUBCOMMANDS.contains(subcommand) || !can(sender, subcommand)) {
+            return List.of();
+        }
+        switch (subcommand) {
+            case "arena":
+                return completeArena(ctx, count);
             case "kit": {
                 if (count == 2) {
-                    return filter(List.of("set", "reset", "give"), arg(ctx, 1));
+                    return filter(List.of("set", "reset", "give"), a(ctx, 1));
                 }
-                return count == 3 ? presetIds(arg(ctx, 2)) : List.of();
+                return count == 3 ? presetIds(a(ctx, 2)) : List.of();
             }
-            case "resetstats": case "endmatch": {
-                return count == 2 ? onlineNames(arg(ctx, 1)) : List.of();
-            }
-            default: {
+            case "resetstats": case "endmatch":
+                return count == 2 ? onlineNames(a(ctx, 1)) : List.of();
+            case "edit":
+                return count == 2 ? filter(plugin.getArenas().names(), a(ctx, 1)) : List.of();
+            default:
                 return List.of();
+        }
+    }
+
+    private List<String> completeArena(CommandContext ctx, int count) {
+        String action = a(ctx, 1).toLowerCase(Locale.ROOT);
+        if (count == 2) {
+            return filter(ARENA_ACTIONS, action);
+        }
+        if (count == 3 && !action.equals("create") && !action.equals("list")) {
+            return filter(plugin.getArenas().names(), a(ctx, 2));
+        }
+        if (count == 4) {
+            switch (action) {
+                case "set":
+                    return filter(SET_POINTS, a(ctx, 3));
+                case "point":
+                    return filter(Arrays.asList("bed1", "bed2", "checkpoint1", "checkpoint2", "checkpoint3",
+                            "checkpoint4", "checkpoint5"), a(ctx, 3));
+                case "region":
+                    return filter(List.of("goal1", "goal2"), a(ctx, 3));
+                case "types":
+                    return filter(MAP_TYPES, a(ctx, 3));
+                default:
+                    return List.of();
             }
         }
+        if (count == 5 && action.equals("region")) {
+            return filter(List.of("pos1", "pos2"), a(ctx, 4));
+        }
+        return List.of();
     }
 }
