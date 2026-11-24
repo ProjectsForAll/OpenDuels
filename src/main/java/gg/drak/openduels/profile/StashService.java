@@ -63,6 +63,7 @@ public final class StashService {
             // inventory, so it is what gets saved now.
             delete(existing);
         }
+        plugin.getHooks().beforeStash(player);
         player.closeInventory();
         if (player.isInsideVehicle()) {
             player.leaveVehicle();
@@ -95,6 +96,8 @@ public final class StashService {
         yaml.set("remaining-air", player.getRemainingAir());
         yaml.set("allow-flight", player.getAllowFlight());
         yaml.set("flying", player.isFlying());
+        yaml.set("walk-speed", (double) player.getWalkSpeed());
+        yaml.set("fly-speed", (double) player.getFlySpeed());
         yaml.set("effects", new ArrayList<>(player.getActivePotionEffects()));
         yaml.set("inventory", Kit.of(player).toBase64());
         ItemStack cursor = player.getItemOnCursor();
@@ -125,6 +128,7 @@ public final class StashService {
      * nothing to a player without a stash beyond clearing their activity.
      */
     public void restore(Player player) {
+        plugin.getHooks().release(player);
         Profile profile = plugin.getProfiles().get(player);
         if (profile != null) {
             profile.clearActivity();
@@ -226,10 +230,17 @@ public final class StashService {
         boolean allowFlight = yaml.getBoolean("allow-flight", false);
         player.setAllowFlight(allowFlight);
         player.setFlying(allowFlight && yaml.getBoolean("flying", false));
+        player.setWalkSpeed(speed(yaml.getDouble("walk-speed", 0.2)));
+        player.setFlySpeed(speed(yaml.getDouble("fly-speed", 0.1)));
         player.setInvulnerable(false);
         player.setNoDamageTicks(20);
         player.setFallDistance(0F);
         player.updateInventory();
+    }
+
+    /** Bukkit rejects speeds outside -1 to 1. */
+    private static float speed(double value) {
+        return (float) Math.max(-1.0, Math.min(1.0, value));
     }
 
     private static ItemStack[] copy(ItemStack[] items) {

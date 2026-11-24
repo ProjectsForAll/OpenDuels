@@ -9,6 +9,7 @@ import gg.drak.openduels.config.Messages;
 import gg.drak.openduels.config.ModesConfig;
 import gg.drak.openduels.duel.DuelService;
 import gg.drak.openduels.editor.EditorService;
+import gg.drak.openduels.hook.HookService;
 import gg.drak.openduels.kit.GoldenHead;
 import gg.drak.openduels.kit.KitService;
 import gg.drak.openduels.match.MatchListener;
@@ -47,6 +48,7 @@ public final class OpenDuels extends BetterPlugin {
     private ArenaService arenas;
     private ProfileService profiles;
     private StashService stashes;
+    private HookService hooks;
     private EditorService editors;
     private MatchService matches;
     private QueueService queues;
@@ -68,6 +70,7 @@ public final class OpenDuels extends BetterPlugin {
         arenas = new ArenaService(this);
         profiles = new ProfileService(this);
         stashes = new StashService(this);
+        hooks = new HookService(this);
         editors = new EditorService(this);
         matches = new MatchService(this);
         queues = new QueueService(this);

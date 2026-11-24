@@ -1,0 +1,114 @@
+package gg.drak.openduels.hook;
+
+import gg.drak.openduels.OpenDuels;
+import java.util.ArrayList;
+import java.util.List;
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.EventPriority;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
+import org.bukkit.plugin.PluginManager;
+
+/**
+ * Keeps other plugins' player features out of duels. Fighters are {@link #suppress suppressed}
+ * when their match starts and {@link #release released} when their survival state is restored.
+ *
+ * <p>Only fighters are suppressed: spectators are in spectator mode, which needs flight and
+ * which neither mcMMO nor FlyingAllowed acts on.
+ *
+ * <p>Nothing suppressed here needs to survive a restart. Permission attachments end with the
+ * player's session, mcMMO forgets ability and god mode on quit, and walk and fly speed are
+ * saved in the stash itself, so a crash leaves nothing behind that a later join would miss.
+ *
+ * <p>OpenDonut needs no hook: it reads OpenDuels' player states itself and ignores god mode,
+ * staff flight, combat tags, pacifism and double jump for players in a duel.
+ */
+public final class HookService implements Listener {
+    /** Vanilla defaults; a kit fight is played at the speeds every player starts with. */
+    private static final float WALK_SPEED = 0.2F;
+    private static final float FLY_SPEED = 0.1F;
+
+    private final OpenDuels plugin;
+    private final List<DuelHook> hooks = new ArrayList<>();
+
+    public HookService(OpenDuels plugin) {
+        this.plugin = plugin;
+        PluginManager plugins = Bukkit.getPluginManager();
+        if (plugins.isPluginEnabled("mcMMO")) {
+            add(new McMMOHook(plugin));
+        }
+        if (plugins.isPluginEnabled("FlyingAllowed")) {
+            add(new FlyingAllowedHook(plugin, plugins.getPlugin("FlyingAllowed")));
+        }
+        plugin.registerListener(this);
+    }
+
+    private void add(DuelHook hook) {
+        hooks.add(hook);
+        if (hook instanceof Listener) {
+            plugin.registerListener((Listener) hook);
+        }
+        plugin.logInfo("Hooked into " + hook.name() + ": its features are off for players in a duel.");
+    }
+
+    /** Cleans the items about to be stashed for a match, spectating or a kit editor. */
+    public void beforeStash(Player player) {
+        for (DuelHook hook : hooks) {
+            try {
+                hook.beforeStash(player);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not prepare " + player.getName() + "'s items for " + hook.name() + ".", exception);
+            }
+        }
+    }
+
+    /** Puts a fighter on even terms before their first round. */
+    public void suppress(Player player) {
+        player.setWalkSpeed(WALK_SPEED);
+        player.setFlySpeed(FLY_SPEED);
+        for (DuelHook hook : hooks) {
+            try {
+                hook.suppress(player);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not switch off " + hook.name() + " for " + player.getName() + ".", exception);
+            }
+        }
+    }
+
+    /** Gives back whatever {@link #suppress} took. Safe to call for any player, any number of times. */
+    public void release(Player player) {
+        for (DuelHook hook : hooks) {
+            try {
+                hook.release(player);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not switch " + hook.name() + " back on for " + player.getName() + ".", exception);
+            }
+        }
+    }
+
+    /**
+     * Fighters never fly, whichever plugin granted it: OpenDuels gives no mode flight, and the
+     * stash puts the player's own flight back afterwards.
+     */
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onFly(PlayerToggleFlightEvent event) {
+        Player player = event.getPlayer();
+        if (!event.isFlying() || plugin.getMatches().fighting(player) == null) {
+            return;
+        }
+        if (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) {
+            event.setCancelled(true);
+            player.setAllowFlight(false);
+        }
+    }
+
+    /** A player who quits dead is not restored until they rejoin; their hooks end now. */
+    @EventHandler(priority = EventPriority.MONITOR)
+    public void onQuit(PlayerQuitEvent event) {
+        release(event.getPlayer());
+    }
+}

@@ -8,7 +8,7 @@ author: Drak
 description: 1v1 duels for survival servers with preset, custom and current-inventory kits.
 
 depend: [BukkitOfUtils]
-softdepend: [PlaceholderAPI]
+softdepend: [PlaceholderAPI, mcMMO, FlyingAllowed]
 
 # Downloaded from Maven Central by the server at startup. Every jar the storage
 # backends load is listed explicitly instead of relying on transitive resolution.

@@ -194,6 +194,7 @@ public class Match {
             profile.setState(ProfileState.MATCH);
             profile.setMatch(this);
             profile.setQueue(null);
+            plugin.getHooks().suppress(player);
             if (ranked) {
                 messages().send(player, "match.ranked-found", "player1", names[0], "player2", names[1],
                         "elo1", elo(0), "elo2", elo(1), "mode", modeName());
