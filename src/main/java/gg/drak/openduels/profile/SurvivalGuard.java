@@ -2,6 +2,7 @@ package gg.drak.openduels.profile;
 
 import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.arena.Arena;
+import gg.drak.openduels.arena.edit.ArenaTools;
 import gg.drak.openduels.util.Tasks;
 import host.plas.bou.gui.screens.ScreenInstance;
 import java.util.EnumSet;
@@ -21,6 +22,7 @@ import org.bukkit.event.entity.EntityPickupItemEvent;
 import org.bukkit.event.entity.EntityPlaceEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.hanging.HangingPlaceEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.event.inventory.InventoryType;
@@ -28,8 +30,10 @@ import org.bukkit.event.player.PlayerArmorStandManipulateEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
 
 /**
  * Keeps duel and editor items out of survival. Kit items, palette items and copied
@@ -63,7 +67,8 @@ public final class SurvivalGuard implements Listener {
 
     private boolean busy(Player player) {
         ProfileState state = state(player);
-        return state == ProfileState.MATCH || state == ProfileState.EDITING || state == ProfileState.SPECTATING;
+        return state == ProfileState.MATCH || state == ProfileState.EDITING || state == ProfileState.SPECTATING
+                || state == ProfileState.ARENA_EDITING;
     }
 
     private static boolean builder(Player player) {
@@ -233,6 +238,82 @@ public final class SurvivalGuard implements Listener {
             if (arena != null) {
                 event.setCancelled(true);
             }
+        }
+    }
+
+    // ---- arena editor tools -------------------------------------------------------------
+
+    /*
+     * Arena editor session tools ({@link ArenaTools#isSessionTool}) belong to an edit session
+     * and are removed wherever else they turn up: a container, the ground, or the inventory of
+     * someone not editing. The standalone wand carries a different key and is never touched;
+     * it is an ordinary survival item. Limits on editors themselves live in the arena editor.
+     */
+
+    private boolean arenaEditing(Player player) {
+        return state(player) == ProfileState.ARENA_EDITING;
+    }
+
+    /** After stash recovery on join, anything left from an interrupted edit session goes. */
+    @EventHandler(priority = EventPriority.NORMAL)
+    public void onJoinSweep(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (!arenaEditing(player)) {
+            ArenaTools.removeAll(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onToolInteract(PlayerInteractEvent event) {
+        Player player = event.getPlayer();
+        if (!arenaEditing(player) && ArenaTools.isSessionTool(event.getItem())) {
+            event.setCancelled(true);
+            ArenaTools.removeAll(player);
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onToolClick(InventoryClickEvent event) {
+        Player player = event.getWhoClicked() instanceof Player ? (Player) event.getWhoClicked() : null;
+        if (player == null || arenaEditing(player)) {
+            return;
+        }
+        if (ArenaTools.isSessionTool(event.getCurrentItem()) || ArenaTools.isSessionTool(event.getCursor())) {
+            event.setCancelled(true);
+            if (ArenaTools.isSessionTool(event.getCurrentItem())) {
+                event.setCurrentItem(null);
+            }
+            ArenaTools.removeAll(player);
+        }
+    }
+
+    /** Containers never hold session tools; any found are removed as the container opens. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onToolContainer(InventoryOpenEvent event) {
+        if (event.getInventory().getHolder(false) instanceof ScreenInstance) {
+            return;
+        }
+        ItemStack[] contents = event.getInventory().getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (ArenaTools.isSessionTool(contents[slot])) {
+                event.getInventory().setItem(slot, null);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onToolPickup(EntityPickupItemEvent event) {
+        if (ArenaTools.isSessionTool(event.getItem().getItemStack())) {
+            event.setCancelled(true);
+            event.getItem().remove();
+        }
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST)
+    public void onToolHopper(InventoryPickupItemEvent event) {
+        if (ArenaTools.isSessionTool(event.getItem().getItemStack())) {
+            event.setCancelled(true);
+            event.getItem().remove();
         }
     }
 }

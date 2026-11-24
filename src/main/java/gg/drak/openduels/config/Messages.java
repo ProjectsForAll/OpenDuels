@@ -162,6 +162,50 @@ public final class Messages extends SimpleConfiguration {
                 "<yellow>/od kit set|reset|give <kit></yellow> <gray>Manage preset kits (give adds to your inventory)",
                 "<yellow>/od resetstats <player></yellow> <gray>Wipe a player's stats",
                 "<yellow>/od endmatch <player></yellow> <gray>Force end a match"));
+
+        d("arena-edit.entered", "{prefix}<green>Editing arena <white>{arena}</white><green>. Your survival inventory is saved; "
+                + "use the hotbar tools, and the <aqua>Arena Editor</aqua> <green>item to save or exit.");
+        d("arena-edit.exited", "{prefix}<gray>Left the editor for <white>{arena}</white><gray>.");
+        d("arena-edit.discarded", "{prefix}<yellow>Left the editor for <white>{arena}</white> <yellow>without saving. "
+                + "Changed blocks stay until the arena is next restored.");
+        d("arena-edit.restoring-blocks", "{prefix}<gray>Restoring the blocks of <white>{arena}</white> <gray>from its last save.");
+        d("arena-edit.already-editing", "{prefix}<red>You are already editing <white>{arena}</white><red>.");
+        d("arena-edit.taken", "{prefix}<red><white>{player}</white> <red>is already editing <white>{arena}</white><red>.");
+        d("arena-edit.in-use", "{prefix}<red>Arena <white>{arena}</white> <red>is in use or restoring. Try again when it is free.");
+        d("arena-edit.not-editing", "{prefix}<red>You are not editing an arena.");
+        d("arena-edit.arena-removed", "{prefix}<red>Arena <white>{arena}</white> <red>no longer exists, so you left the editor.");
+        d("arena-edit.world-missing", "{prefix}<red>World <white>{world}</white> <red>is not loaded, so the region cannot be saved.");
+        d("arena-edit.inventory-full", "{prefix}<red>Your inventory is full.");
+        d("arena-edit.wand-given", "{prefix}<gold>Left click a block for position 1, right click for position 2.");
+        d("arena-edit.wand-pos", "{prefix}<gold>Position {corner}: <white>{x}, {y}, {z}");
+        d("arena-edit.wand-world", "{prefix}<yellow>Position {corner} was in another world and was cleared.");
+        d("arena-edit.selection", "{prefix}<gray>Selection: <white>{sx}x{sy}x{sz}</white> <gray>({blocks} blocks)");
+        d("arena-edit.no-selection", "{prefix}<red>Select two corners with the wand first.");
+        d("arena-edit.region-set", "{prefix}<green>Set <white>{region}</white> <green>from your selection (<white>{sx}x{sy}x{sz}</white><green>).");
+        d("arena-edit.region-cleared", "{prefix}<gray>Cleared <white>{region}</white><gray>.");
+        d("arena-edit.region-selected", "{prefix}<gold>Selected <white>{region}</white> <gold>with your wand.");
+        d("arena-edit.region-unset", "{prefix}<red><white>{region}</white> <red>is not set.");
+        d("arena-edit.point-set", "{prefix}<green>Set <white>{point}</white> <green>at <white>{x}, {y}, {z}</white><green>.");
+        d("arena-edit.point-cleared", "{prefix}<gray>Cleared <white>{point}</white><gray>.");
+        d("arena-edit.point-unset", "{prefix}<red><white>{point}</white> <red>is not set.");
+        d("arena-edit.point-target", "{prefix}<aqua>Point setter: <white>{point}</white>");
+        d("arena-edit.types-set", "{prefix}<green>Map types: <white>{types}</white>");
+        d("arena-edit.value-set", "{prefix}<green>{setting} is now <white>{value}</white><green>.");
+        d("arena-edit.nothing-to-teleport", "{prefix}<red>Set a spawn or the region first.");
+        d("arena-edit.saved", "{prefix}<green>Saved <white>{arena}</white> <green>({blocks} blocks). It is now <white>{state}</white><green>.");
+        d("arena-edit.saved-no-region", "{prefix}<yellow>Saved the settings of <white>{arena}</white><yellow>, "
+                + "but it has no region yet, so no blocks were captured.");
+        d("arena-edit.save-missing", "{prefix}<yellow>{type} still needs: <white>{missing}</white>");
+        d("arena-edit.clean-on", "{prefix}<yellow>Clean build mode: tools put away. Click the bundle to bring them back.");
+        d("arena-edit.clean-off", "{prefix}<yellow>Tools are back.");
+        d("arena-edit.outside-region", "<red>You can only build inside the arena region while editing.");
+        d("arena-edit.no-region", "<red>Set the arena region with the wand first.");
+        d("arena-edit.container-blocked", "<red>Only containers inside the arena open while editing.");
+        d("arena-edit.drop-blocked", "<red>Nothing can be dropped while editing.");
+        d("arena-edit.tool-locked", "<red>Editor tools stay in your inventory.");
+        d("arena-edit.status", "<aqua>Editing <white>{arena}</white> <dark_gray>|</dark_gray> <gray>Point: <white>{point}</white>");
+        d("arena-edit.status-unsaved", "<aqua>Editing <white>{arena}</white> <dark_gray>|</dark_gray> <gray>Point: <white>{point}</white> "
+                + "<dark_gray>|</dark_gray> <yellow>Unsaved changes");
     }
 
     private static void d(String key, String value) {

@@ -124,7 +124,7 @@ public final class ProfileService implements Listener {
     }
 
     /**
-     * Forfeits any match and leaves any queue, spectating session, editor or duel request,
+     * Forfeits any match and leaves any queue, spectating session, editor, arena editor or duel request,
      * then gives back the player's survival state.
      */
     private void leaveEverything(Player player, Profile profile) {
@@ -147,6 +147,9 @@ public final class ProfileService implements Listener {
                 break;
             case EDITING:
                 plugin.getEditors().cancel(player, false);
+                break;
+            case ARENA_EDITING:
+                plugin.getArenaEditor().end(player);
                 break;
             default:
                 break;
