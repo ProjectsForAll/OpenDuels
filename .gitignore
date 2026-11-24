@@ -25,3 +25,4 @@ Thumbs.db
 
 # Local server for testing
 run/
+.claude/worktrees/
