@@ -109,14 +109,27 @@ public final class Messages extends SimpleConfiguration {
         d("editor.layout-invalid", "{prefix}<red>Your inventory no longer matches the kit. Move items around without removing any.");
         d("editor.cancelled", "{prefix}<gray>Left the editor without saving.");
         d("editor.not-editing", "{prefix}<red>You are not editing a kit.");
-        d("editor.custom-started", "{prefix}<gray>Building custom kit <white>{name}</white><gray>. Take items from the palette, then "
-                + "<click:run_command:'/customkit palette'><hover:show_text:'<aqua>Open the item palette'><aqua><bold>[PALETTE]</bold></aqua></hover></click> "
-                + "<click:run_command:'/customkit save'><hover:show_text:'<green>Save this kit'><green><bold>[SAVE]</bold></green></hover></click> "
-                + "<click:run_command:'/customkit cancel'><hover:show_text:'<red>Leave without saving'><red><bold>[CANCEL]</bold></red></hover></click>");
+        d("editor.custom-started", "{prefix}<gray>Editing custom kit <white>{name}</white><gray>. Your inventory is the kit; "
+                + "closing the editor saves it.");
         d("editor.custom-saved", "{prefix}<green>Saved custom kit <white>{name}</white><green>.");
+        d("editor.custom-discarded", "{prefix}<yellow>Discarded your changes.");
+        d("editor.custom-locked", "{prefix}<red>You have not unlocked custom kit slot <white>{slot}</white>.");
+        d("editor.prompt-rename", "{prefix}<yellow>Type a new name for this kit in chat, or <white>cancel</white> to keep it.");
+        d("editor.prompt-cancelled", "{prefix}<gray>Cancelled.");
+        d("editor.inventory-full", "{prefix}<red>Your kit inventory is full.");
+        d("editor.wrong-armor-slot", "{prefix}<red>That item does not go in the <white>{slot}</white> slot.");
+        d("editor.icon-needs-items", "{prefix}<red>Add items to your kit first, then pick an icon.");
+        d("editor.template-loaded", "{prefix}<green>Loaded {mode} <green>as a template.");
+        d("customkit.share-empty", "{prefix}<red>Add items to your kit before sharing it.");
+        d("customkit.share-code", "{prefix}<gray>Share code: <click:copy_to_clipboard:'{code}'><hover:show_text:'<yellow>Click to copy'>"
+                + "<green><bold>{code}</bold></green></hover></click><gray>. Others can use "
+                + "<yellow>/customkit import {code}</yellow><gray> to import it. <dark_gray>Expires in 5 minutes.");
+        d("customkit.import-invalid", "{prefix}<red>That share code is invalid or has expired.");
+        d("customkit.import-no-slot", "{prefix}<red>You have no empty custom kit slot.");
+        d("customkit.imported", "{prefix}<green>Imported the kit into slot <white>{slot}</white><green>.");
         d("editor.custom-empty", "{prefix}<red>A custom kit needs at least one item.");
         d("editor.custom-deleted", "{prefix}<gray>Deleted custom kit <white>{name}</white><gray>.");
-        d("editor.custom-limit", "{prefix}<red>You already have the maximum of <white>{max}</white> custom kits.");
+        d("editor.custom-limit", "{prefix}<red>All <white>{max}</white> of your custom kit slots are in use.");
         d("editor.custom-renamed", "{prefix}<gray>Renamed custom kit to <white>{name}</white><gray>.");
         d("editor.custom-unknown", "{prefix}<red>You have no custom kit in slot <white>{slot}</white>.");
         d("editor.custom-name-invalid", "{prefix}<red>Kit names are 1 to 24 letters, numbers, spaces, dashes or underscores.");

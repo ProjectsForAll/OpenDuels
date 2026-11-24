@@ -146,7 +146,7 @@ public final class ProfileService implements Listener {
                 plugin.getQueues().leave(player, false);
                 break;
             case EDITING:
-                plugin.getEditors().cancel(player, false);
+                plugin.getEditors().leave(player);
                 break;
             default:
                 break;

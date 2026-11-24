@@ -11,8 +11,9 @@ import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.inventory.ItemStack;
 
 /**
- * A player's custom kit slots. Saved kits can be edited, have their rules changed, or be
- * deleted; empty slots start the builder.
+ * A player's custom kit slots, as in PeakPVP Practice: unlocked slots open the editor,
+ * locked slots say how to get more. Saved kits also take a right click for their match
+ * settings and a shift right click to delete.
  */
 public final class CustomKitsMenu extends PagedMenu<Integer> {
     public CustomKitsMenu(Player player) {
@@ -26,7 +27,7 @@ public final class CustomKitsMenu extends PagedMenu<Integer> {
     @Override
     protected List<Integer> entries() {
         List<Integer> slots = new ArrayList<>();
-        for (int slot = 1; slot <= plugin.getMainConfig().maxCustomKits(); slot++) {
+        for (int slot = 1; slot <= plugin.getEditors().shownSlots(); slot++) {
             slots.add(slot);
         }
         return slots;
@@ -34,38 +35,46 @@ public final class CustomKitsMenu extends PagedMenu<Integer> {
 
     @Override
     protected ItemStack render(Integer slot) {
+        if (slot > plugin.getEditors().allowedSlots(getPlayer())) {
+            return Buttons.make(Material.GRAY_STAINED_GLASS_PANE, Buttons.title("<dark_gray>", "Locked Slot " + slot),
+                    "", "<gray>You have not unlocked this slot.");
+        }
         CustomKit kit = profile() == null ? null : profile().customKit(slot);
-        if (kit == null) {
-            return Buttons.make(Material.LIME_STAINED_GLASS_PANE, Buttons.title("<green>", "Empty Slot " + slot),
-                    "<white>Click to build a new kit");
+        if (kit == null || kit.getKit().isEmpty()) {
+            return Buttons.make(Material.WRITABLE_BOOK, Buttons.title("<gray>", "Slot " + slot), "", "<yellow>Click to create a kit");
         }
         return Buttons.make(kit.icon(), "<green><bold>" + Buttons.upper(kit.getName()),
                 Buttons.line("<green>", "Slot", slot),
-                Buttons.line("<green>", "Rounds", kit.getRules().getRounds()),
+                Buttons.line("<green>", "Rounds", "Best of " + kit.getRules().getRounds()),
                 "",
-                "<white>Left click to edit the items",
-                "<white>Right click to change the rules",
+                "<yellow>Left click to edit",
+                "<white>Right click for match settings",
                 "<red>Shift right click to delete");
     }
 
     @Override
     protected void click(Integer slot, InventoryClickEvent event) {
         Profile profile = profile();
+        Player player = getPlayer();
         if (profile == null) {
             return;
         }
+        if (slot > plugin.getEditors().allowedSlots(player)) {
+            EditorButtons.deny(player);
+            plugin.getMessages().send(player, "editor.custom-locked", "slot", slot);
+            return;
+        }
         CustomKit kit = profile.customKit(slot);
-        Player player = getPlayer();
-        if (kit == null) {
-            closeThen(() -> plugin.getEditors().startCustom(player, slot, "Kit " + slot));
-        } else if (event.getClick() == ClickType.SHIFT_RIGHT) {
+        if (kit != null && event.getClick() == ClickType.SHIFT_RIGHT) {
             plugin.getProfiles().deleteCustomKit(profile, kit);
             plugin.getMessages().send(player, "editor.custom-deleted", "name", kit.getName());
             refresh();
-        } else if (Click.right(event)) {
-            new CustomKitSettingsMenu(player, kit).open();
+        } else if (kit != null && Click.right(event)) {
+            EditorButtons.click(player);
+            new CustomKitSettingsMenu(player, kit.getRules(), () -> plugin.getProfiles().saveCustomKit(profile, kit),
+                    () -> new CustomKitsMenu(player).open()).open();
         } else {
-            closeThen(() -> plugin.getEditors().startCustom(player, slot, kit.getName()));
+            closeThen(() -> plugin.getEditors().startCustom(player, slot));
         }
     }
 

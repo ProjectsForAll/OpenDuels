@@ -1,78 +1,70 @@
 package gg.drak.openduels.gui;
 
-import gg.drak.openduels.kit.CustomKit;
+import gg.drak.openduels.kit.KitSetting;
 import gg.drak.openduels.mode.Rules;
-import gg.drak.openduels.profile.Profile;
-import java.util.function.Consumer;
-import java.util.function.Function;
+import java.util.Arrays;
+import java.util.List;
 import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.inventory.ItemStack;
 
-/** The match rules of one custom kit. Every change is saved at once. */
-public final class CustomKitSettingsMenu extends Menu {
-    private final CustomKit kit;
+/**
+ * The match settings of a custom kit: toggles flip on click, numbers open their own editor,
+ * and the potion button sets effects given at the start of each round. {@code changed} runs
+ * after every change; inside the kit editor it does nothing, since the kit is saved when the
+ * editor closes.
+ */
+public final class CustomKitSettingsMenu extends PagedMenu<KitSetting> implements EditorScreen {
+    private final Rules rules;
+    private final Runnable changed;
+    private final Runnable back;
 
-    public CustomKitSettingsMenu(Player player, CustomKit kit) {
-        super(player, "Kit Rules", "<green>", 5);
-        this.kit = kit;
+    public CustomKitSettingsMenu(Player player, Rules rules, Runnable changed, Runnable back) {
+        super(player, "Match Settings", "<light_purple>", 6);
+        this.rules = rules;
+        this.changed = changed;
+        this.back = back;
     }
 
     @Override
-    protected void draw() {
-        Rules rules = kit.getRules();
-        toggle(10, Material.DIAMOND_PICKAXE, "Break Blocks", rules.isBreakBlocks(), rules::setBreakBlocks);
-        toggle(11, Material.BRICKS, "Place Blocks", rules.isPlaceBlocks(), rules::setPlaceBlocks);
-        toggle(12, Material.FEATHER, "Fall Damage", rules.isFallDamage(), rules::setFallDamage);
-        toggle(13, Material.GOLDEN_APPLE, "Natural Regen", rules.isNaturalRegen(), rules::setNaturalRegen);
-        toggle(14, Material.COOKED_BEEF, "Hunger", rules.isHunger(), rules::setHunger);
-        toggle(15, Material.HOPPER, "Item Drops", rules.isDropItems(), rules::setDropItems);
-        toggle(16, Material.ICE, "Countdown Freeze", rules.isCountdownFreeze(), rules::setCountdownFreeze);
-
-        number(19, Material.REPEATER, "Rounds", rules.getRounds(), 1, 15, 2, rules::setRounds,
-                value -> "Best of " + value);
-        number(20, Material.WOODEN_SWORD, "Hit Delay", rules.getHitDelay(), 0, 40, 1, rules::setHitDelay,
-                value -> value + " ticks");
-        number(21, Material.RED_DYE, "Max Health", rules.getMaxHealth(), 2, 100, 2, rules::setMaxHealth,
-                value -> (value / 2.0) + " hearts");
-        number(22, Material.CLOCK, "Countdown", rules.getCountdownSeconds(), 0, 30, 1, rules::setCountdownSeconds,
-                value -> value + " seconds");
-        number(23, Material.RECOVERY_COMPASS, "Time Limit", rules.getTimeLimitSeconds() / 60, 0, 60, 1,
-                value -> rules.setTimeLimitSeconds(value * 60), value -> value == 0 ? "None" : value + " minutes");
-
-        set(bottomCentre(), Buttons.back(), Click.of(() -> new CustomKitsMenu(getPlayer()).open()));
+    protected List<KitSetting> entries() {
+        return Arrays.asList(KitSetting.values());
     }
 
-    private void toggle(int slot, Material icon, String name, boolean value, Consumer<Boolean> setter) {
-        set(slot, Buttons.make(icon, Buttons.title(value ? "<green>" : "<red>", name),
-                Buttons.line(value ? "<green>" : "<red>", "Enabled", value ? "Yes" : "No"),
-                "",
-                "<white>Click to toggle"), Click.of(() -> {
-            setter.accept(!value);
-            save();
-        }));
-    }
-
-    private void number(int slot, Material icon, String name, int value, int min, int max, int step,
-                        Consumer<Integer> setter, Function<Integer, String> format) {
-        set(slot, Buttons.make(icon, Buttons.title("<yellow>", name),
-                Buttons.line("<yellow>", "Value", format.apply(value)),
-                "",
-                "<white>Left click to raise",
-                "<white>Right click to lower"), event -> change(event, value, min, max, step, setter));
-    }
-
-    private void change(InventoryClickEvent event, int value, int min, int max, int step, Consumer<Integer> setter) {
-        int next = Click.right(event) ? value - step : value + step;
-        setter.accept(Math.max(min, Math.min(max, next)));
-        save();
-    }
-
-    private void save() {
-        Profile profile = plugin.getProfiles().get(getPlayer());
-        if (profile != null) {
-            plugin.getProfiles().saveCustomKit(profile, kit);
+    @Override
+    protected ItemStack render(KitSetting setting) {
+        int value = setting.get(rules);
+        if (setting.isToggle()) {
+            boolean on = value != 0;
+            return EditorButtons.glint(Buttons.make(setting.getIcon(), Buttons.title(on ? "<green>" : "<red>", setting.getLabel()),
+                    Buttons.line(on ? "<green>" : "<red>", "Currently", setting.format(value)), "", "<yellow>Click to toggle"), on);
         }
-        refresh();
+        return Buttons.make(setting.getIcon(), Buttons.title("<yellow>", setting.getLabel()),
+                Buttons.line("<yellow>", "Value", setting.format(value)), "", "<yellow>Click to change");
+    }
+
+    @Override
+    protected void click(KitSetting setting, InventoryClickEvent event) {
+        EditorButtons.click(getPlayer());
+        if (setting.isToggle()) {
+            setting.set(rules, setting.isOn(rules) ? 0 : 1);
+            changed.run();
+            refresh();
+        } else {
+            new NumberSettingMenu(getPlayer(), rules, setting, changed, this::open).open();
+        }
+    }
+
+    @Override
+    protected void chrome() {
+        int effects = rules.getStartEffects().size();
+        set(4, Buttons.make(Material.BREWING_STAND, Buttons.title("<light_purple>", "Potion Effects"),
+                Buttons.line("<light_purple>", "Active", effects), "", "<white>Given to both players", "<white>when each round starts.",
+                "", "<yellow>Click to edit"), Click.of(() -> {
+            EditorButtons.click(getPlayer());
+            new PotionEffectsMenu(getPlayer(), rules, changed, this::open).open();
+        }));
+        set(bottomCentre(), EditorButtons.back("Done with the match settings"), Click.of(back));
     }
 }
