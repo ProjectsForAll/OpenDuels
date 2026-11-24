@@ -248,7 +248,7 @@ public class Match {
 
     /**
      * Resets a fighter, puts them at their spawn and gives their kit. Returns false when the
-     * teleport fails, leaving them where they stood without a kit.
+     * spawn is missing or the teleport fails, leaving them where they stood without a kit.
      */
     protected boolean prepare(Player player, int side) {
         if (player.isDead()) {
@@ -262,7 +262,7 @@ public class Match {
         }
         player.setMaximumNoDamageTicks(Math.max(0, rules.getHitDelay()) * 2);
         Location spawn = spawnFor(player, side);
-        if (spawn != null && !player.teleport(spawn)) {
+        if (spawn == null || !player.teleport(spawn)) {
             return false;
         }
         Profile profile = plugin.getProfiles().get(player);

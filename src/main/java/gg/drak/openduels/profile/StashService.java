@@ -54,8 +54,14 @@ public final class StashService {
      * could not be written, in which case the caller must leave the player untouched.
      */
     public boolean stash(Player player) {
-        if (has(player)) {
-            return true;
+        File existing = file(player.getUniqueId());
+        if (existing.isFile()) {
+            if (!YamlConfiguration.loadConfiguration(existing).getBoolean("inventory-restored", false)) {
+                return true;
+            }
+            // Only a return location was still pending; the player already holds their real
+            // inventory, so it is what gets saved now.
+            delete(existing);
         }
         player.closeInventory();
         if (player.isInsideVehicle()) {
@@ -139,6 +145,12 @@ public final class StashService {
                         + "; it stays saved in " + file.getName() + ".", exception);
                 return;
             }
+        }
+        if (player.isInsideVehicle()) {
+            player.leaveVehicle();
+        }
+        for (Entity passenger : player.getPassengers()) {
+            player.removePassenger(passenger);
         }
         Location location = location(yaml);
         if (location != null && player.teleport(location)) {
