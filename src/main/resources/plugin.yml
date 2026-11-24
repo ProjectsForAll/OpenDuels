@@ -70,7 +70,7 @@ commands:
     permission: openduels.kiteditor
   customkit:
     description: Build and manage your custom kits
-    usage: /customkit (create (name)|edit <slot>|rules <slot>|rename <slot> <name>|delete <slot>|palette|save|cancel)
+    usage: /customkit (create (name)|edit <slot>|rules <slot>|rename <slot> <name>|delete <slot>|share <slot>|import <code>|save|cancel)
     aliases: [customkits, ck]
     permission: openduels.customkit
   openduels:

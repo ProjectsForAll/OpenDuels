@@ -46,6 +46,20 @@ public final class Rules {
     private int hitsToWin = 50;
     /** Potion effects given to every player when each round starts. */
     private List<PotionEffect> startEffects = new ArrayList<>();
+    /** Whether players can craft. */
+    private boolean crafting = true;
+    /** Whether tools, weapons and armour lose durability. */
+    private boolean durability = true;
+    /** Whether broken blocks drop as items. */
+    private boolean blockDrops = true;
+    /** Whether every placed block is given back, as if the stack were endless. */
+    private boolean unlimitedBlocks = false;
+    /** Seconds before an ender pearl can be thrown again, or -1 for the vanilla cooldown. */
+    private int enderPearlCooldown = -1;
+    /** Seconds before a golden apple can be eaten again; 0 for none. */
+    private int goldenAppleCooldown = 0;
+    /** Extra damage players deal to each other, in percent. */
+    private int damageIncrease = 0;
 
     public Rules() {
     }
@@ -67,6 +81,13 @@ public final class Rules {
         respawnSeconds = other.respawnSeconds;
         hitsToWin = other.hitsToWin;
         startEffects = new ArrayList<>(other.startEffects);
+        crafting = other.crafting;
+        durability = other.durability;
+        blockDrops = other.blockDrops;
+        unlimitedBlocks = other.unlimitedBlocks;
+        enderPearlCooldown = other.enderPearlCooldown;
+        goldenAppleCooldown = other.goldenAppleCooldown;
+        damageIncrease = other.damageIncrease;
     }
 
     /** Round wins needed to take the match. */
@@ -114,6 +135,13 @@ public final class Rules {
         out.put("countdown-freeze", String.valueOf(countdownFreeze));
         out.put("max-health", String.valueOf(maxHealth));
         out.put("time-limit-seconds", String.valueOf(timeLimitSeconds));
+        out.put("crafting", String.valueOf(crafting));
+        out.put("durability", String.valueOf(durability));
+        out.put("block-drops", String.valueOf(blockDrops));
+        out.put("unlimited-blocks", String.valueOf(unlimitedBlocks));
+        out.put("ender-pearl-cooldown", String.valueOf(enderPearlCooldown));
+        out.put("golden-apple-cooldown", String.valueOf(goldenAppleCooldown));
+        out.put("damage-increase", String.valueOf(damageIncrease));
         return out;
     }
 
@@ -181,6 +209,27 @@ public final class Rules {
                     break;
                 case "time-limit-seconds":
                     timeLimitSeconds = clamp(Integer.parseInt(value), 0, 7200);
+                    break;
+                case "crafting":
+                    crafting = Boolean.parseBoolean(value);
+                    break;
+                case "durability":
+                    durability = Boolean.parseBoolean(value);
+                    break;
+                case "block-drops":
+                    blockDrops = Boolean.parseBoolean(value);
+                    break;
+                case "unlimited-blocks":
+                    unlimitedBlocks = Boolean.parseBoolean(value);
+                    break;
+                case "ender-pearl-cooldown":
+                    enderPearlCooldown = clamp(Integer.parseInt(value), -1, 120);
+                    break;
+                case "golden-apple-cooldown":
+                    goldenAppleCooldown = clamp(Integer.parseInt(value), 0, 120);
+                    break;
+                case "damage-increase":
+                    damageIncrease = clamp(Integer.parseInt(value), 0, 200);
                     break;
                 default:
                     break;

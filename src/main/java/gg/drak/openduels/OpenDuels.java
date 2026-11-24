@@ -12,6 +12,7 @@ import gg.drak.openduels.duel.DuelService;
 import gg.drak.openduels.editor.EditorService;
 import gg.drak.openduels.hook.HookService;
 import gg.drak.openduels.kit.GoldenHead;
+import gg.drak.openduels.kit.KitRulesListener;
 import gg.drak.openduels.kit.KitService;
 import gg.drak.openduels.match.MatchListener;
 import gg.drak.openduels.match.MatchService;
@@ -85,6 +86,7 @@ public final class OpenDuels extends BetterPlugin {
         registerListener(editors);
         registerListener(new MatchListener(this));
         registerListener(arenas.drops());
+        registerListener(new KitRulesListener(this));
 
         new PlayerCommands.Duel();
         new PlayerCommands.Accept();

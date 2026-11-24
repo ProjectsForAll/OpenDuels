@@ -146,7 +146,7 @@ public final class ProfileService implements Listener {
                 plugin.getQueues().leave(player, false);
                 break;
             case EDITING:
-                plugin.getEditors().cancel(player, false);
+                plugin.getEditors().leave(player);
                 break;
             case ARENA_EDITING:
                 plugin.getArenaEditor().end(player);
@@ -203,12 +203,18 @@ public final class ProfileService implements Listener {
         }
     }
 
+    /** Puts {@code kit} in its slot, replacing whatever was there, and saves a copy of it. */
     public void saveCustomKit(Profile profile, CustomKit kit) {
-        if (profile.customKit(kit.getSlot()) == null) {
+        CustomKit current = profile.customKit(kit.getSlot());
+        if (current != kit) {
+            if (current != null) {
+                profile.getCustomKits().remove(current);
+            }
             profile.getCustomKits().add(kit);
         }
         if (profile.isLoaded()) {
-            plugin.getData().run(storage -> storage.saveCustomKit(kit));
+            CustomKit copy = kit.copy();
+            plugin.getData().run(storage -> storage.saveCustomKit(copy));
         }
     }
 

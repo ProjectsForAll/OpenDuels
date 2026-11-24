@@ -157,8 +157,9 @@ public final class MongoStorage implements Storage {
         List<CustomKit> out = new ArrayList<>();
         for (Document doc : customKits.find(Filters.eq("uuid", uuid.toString())).sort(Sorts.ascending("slot"))) {
             Kit kit = Kit.fromBase64(doc.getString("kit"));
-            Rules rules = Rules.parse(doc.getString("rules"), CustomKit.defaultRules());
-            out.add(new CustomKit(uuid, doc.getInteger("slot", 1), doc.getString("name"), kit, rules));
+            Rules rules = CustomKit.readRules(doc.getString("rules"), doc.getString("effects"));
+            out.add(new CustomKit(uuid, doc.getInteger("slot", 1), doc.getString("name"), kit, rules,
+                    CustomKit.readIcon(doc.getString("icon"))));
         }
         return out;
     }
@@ -170,7 +171,9 @@ public final class MongoStorage implements Storage {
                 .append("slot", kit.getSlot())
                 .append("name", kit.getName())
                 .append("kit", kit.getKit().toBase64())
-                .append("rules", kit.getRules().serialize());
+                .append("rules", kit.getRules().serialize())
+                .append("effects", CustomKit.writeEffects(kit.getRules().getStartEffects()))
+                .append("icon", kit.getIcon() == null ? null : kit.getIcon().name());
         customKits.replaceOne(Filters.eq("_id", doc.getString("_id")), doc, new ReplaceOptions().upsert(true));
     }
 

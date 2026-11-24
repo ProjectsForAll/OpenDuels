@@ -43,7 +43,7 @@ public final class MainConfig extends SimpleConfiguration {
         leaderboardRefreshSeconds();
         leaderboardSize();
         maxCustomKits();
-        paletteExtras();
+        customKitSlots();
     }
 
     // ---- storage ------------------------------------------------------------------------
@@ -165,22 +165,16 @@ public final class MainConfig extends SimpleConfiguration {
         return getOrSetDefault("leaderboards.size", 10);
     }
 
+    /**
+     * Custom kit slots every player can use. Players with {@code openduels.customkit.slots.<n>}
+     * can use up to {@code n}, never more than {@link #customKitSlots()}.
+     */
     public int maxCustomKits() {
         return getOrSetDefault("custom-kits.max-per-player", 3);
     }
 
-    /**
-     * Materials offered in the custom kit item palette on top of every item that appears
-     * in a preset kit.
-     */
-    public List<String> paletteExtras() {
-        return getOrSetDefault("custom-kits.extra-palette-items", List.of(
-                "DIAMOND_SWORD", "IRON_SWORD", "STONE_SWORD", "DIAMOND_AXE", "IRON_AXE",
-                "DIAMOND_HELMET", "DIAMOND_CHESTPLATE", "DIAMOND_LEGGINGS", "DIAMOND_BOOTS",
-                "IRON_HELMET", "IRON_CHESTPLATE", "IRON_LEGGINGS", "IRON_BOOTS",
-                "BOW", "CROSSBOW", "ARROW", "FISHING_ROD", "SNOWBALL", "EGG", "TRIDENT",
-                "COBBLESTONE", "OAK_PLANKS", "WHITE_WOOL", "SANDSTONE", "SCAFFOLDING", "LADDER",
-                "COOKED_BEEF", "GOLDEN_CARROT", "ENCHANTED_GOLDEN_APPLE", "MILK_BUCKET",
-                "WATER_BUCKET", "LAVA_BUCKET", "FLINT_AND_STEEL", "TNT", "ANVIL"));
+    /** Custom kit slots shown in the menu, unlocked or not. */
+    public int customKitSlots() {
+        return getOrSetDefault("custom-kits.slots", 6);
     }
 }
