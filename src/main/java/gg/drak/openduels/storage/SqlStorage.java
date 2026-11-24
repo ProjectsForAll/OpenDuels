@@ -93,7 +93,27 @@ public final class SqlStorage implements Storage {
                     + "kit_name VARCHAR(64) NOT NULL, "
                     + "kit_data MEDIUMTEXT NOT NULL, "
                     + "kit_rules VARCHAR(1024) NOT NULL, "
+                    + "kit_icon VARCHAR(64) NULL, "
+                    + "kit_effects VARCHAR(2048) NULL, "
                     + "PRIMARY KEY (player_uuid, kit_slot))");
+            addColumn(connection, customKits, "kit_icon", "VARCHAR(64) NULL");
+            addColumn(connection, customKits, "kit_effects", "VARCHAR(2048) NULL");
+        }
+    }
+
+    /**
+     * Adds a column that tables created by older versions lack. MySQL has no
+     * {@code ADD COLUMN IF NOT EXISTS}, so the column is probed with a query first.
+     */
+    private static void addColumn(Connection connection, String table, String column, String type) throws SQLException {
+        try (Statement probe = connection.createStatement()) {
+            probe.executeQuery("SELECT " + column + " FROM " + table + " WHERE 1 = 0").close();
+            return;
+        } catch (SQLException missing) {
+            // The column does not exist yet.
+        }
+        try (Statement alter = connection.createStatement()) {
+            alter.execute("ALTER TABLE " + table + " ADD COLUMN " + column + " " + type);
         }
     }
 
@@ -248,13 +268,14 @@ public final class SqlStorage implements Storage {
         List<CustomKit> out = new ArrayList<>();
         try (Connection connection = pool.getConnection();
              PreparedStatement statement = connection.prepareStatement(
-                     "SELECT kit_slot, kit_name, kit_data, kit_rules FROM " + customKits + " WHERE player_uuid = ? ORDER BY kit_slot")) {
+                     "SELECT kit_slot, kit_name, kit_data, kit_rules, kit_icon, kit_effects FROM " + customKits
+                             + " WHERE player_uuid = ? ORDER BY kit_slot")) {
             statement.setString(1, uuid.toString());
             try (ResultSet rows = statement.executeQuery()) {
                 while (rows.next()) {
                     Kit kit = Kit.fromBase64(rows.getString(3));
-                    Rules rules = Rules.parse(rows.getString(4), CustomKit.defaultRules());
-                    out.add(new CustomKit(uuid, rows.getInt(1), rows.getString(2), kit, rules));
+                    Rules rules = CustomKit.readRules(rows.getString(4), rows.getString(6));
+                    out.add(new CustomKit(uuid, rows.getInt(1), rows.getString(2), kit, rules, CustomKit.readIcon(rows.getString(5))));
                 }
             }
         }
@@ -265,11 +286,15 @@ public final class SqlStorage implements Storage {
     public void saveCustomKit(CustomKit kit) throws SQLException {
         String data = kit.getKit().toBase64();
         String rules = kit.getRules().serialize();
-        int updated = execute("UPDATE " + customKits + " SET kit_name = ?, kit_data = ?, kit_rules = ? WHERE player_uuid = ? AND kit_slot = ?",
-                kit.getName(), data, rules, kit.getOwner().toString(), kit.getSlot());
+        String icon = kit.getIcon() == null ? null : kit.getIcon().name();
+        String effects = CustomKit.writeEffects(kit.getRules().getStartEffects());
+        int updated = execute("UPDATE " + customKits + " SET kit_name = ?, kit_data = ?, kit_rules = ?, kit_icon = ?, kit_effects = ?"
+                        + " WHERE player_uuid = ? AND kit_slot = ?",
+                kit.getName(), data, rules, icon, effects, kit.getOwner().toString(), kit.getSlot());
         if (updated == 0) {
-            execute("INSERT INTO " + customKits + " (kit_name, kit_data, kit_rules, player_uuid, kit_slot) VALUES (?, ?, ?, ?, ?)",
-                    kit.getName(), data, rules, kit.getOwner().toString(), kit.getSlot());
+            execute("INSERT INTO " + customKits + " (kit_name, kit_data, kit_rules, kit_icon, kit_effects, player_uuid, kit_slot)"
+                            + " VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    kit.getName(), data, rules, icon, effects, kit.getOwner().toString(), kit.getSlot());
         }
     }
 
