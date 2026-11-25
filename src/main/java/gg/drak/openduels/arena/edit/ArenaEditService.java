@@ -65,6 +65,18 @@ public final class ArenaEditService {
      * player is busy, or when their survival state could not be saved.
      */
     public boolean enter(Player player, Arena arena) {
+        return enter(player, arena, false);
+    }
+
+    /**
+     * Opens the editor on an arena {@code /duels admin arena create} just made. The editor
+     * builds it where they stand; leaving before the first save removes the arena again.
+     */
+    public boolean create(Player player, Arena arena) {
+        return enter(player, arena, true);
+    }
+
+    private boolean enter(Player player, Arena arena, boolean created) {
         if (arena == null || plugin.getArenas().get(arena.getName()) != arena) {
             messages().send(player, "admin.arena-unknown", "arena", arena == null ? "?" : arena.getName());
             return false;
@@ -96,6 +108,7 @@ public final class ArenaEditService {
         }
 
         ArenaEditSession session = new ArenaEditSession(player.getUniqueId(), arena);
+        session.setCreated(created);
         if (arena.getSnapshot() == null) {
             // A never-saved arena is enabled by its first complete save, like /od arena save.
             session.setEnabled(true);
@@ -131,9 +144,10 @@ public final class ArenaEditService {
             return;
         }
         boolean dirty = session.isDirty();
-        release(session);
+        boolean removed = release(session);
         restore(player);
-        messages().send(player, dirty ? "arena-edit.discarded" : "arena-edit.exited", "arena", session.getArena().getName());
+        messages().send(player, removed ? "arena-edit.create-cancelled" : dirty ? "arena-edit.discarded" : "arena-edit.exited",
+                "arena", session.getArena().getName());
     }
 
     public boolean isEditing(Player player) {
@@ -214,14 +228,27 @@ public final class ArenaEditService {
         }
     }
 
-    /** Drops the session: the working copy is discarded and the arena gets its snapshot back and is free again. */
-    private void release(ArenaEditSession session) {
+    /**
+     * Drops the session: the working copy is discarded and the arena gets its snapshot back and
+     * is free again. An arena created for the session and never saved is removed; returns
+     * whether it was.
+     */
+    private boolean release(ArenaEditSession session) {
         sessions.remove(session.getPlayer());
         Arena arena = session.getArena();
         if (arena.getSnapshot() == null) {
             arena.setSnapshot(session.getParked());
         }
         arena.setInUse(false);
+        if (session.isCreated() && plugin.getArenas().get(arena.getName()) == arena) {
+            try {
+                plugin.getArenas().delete(arena);
+                return true;
+            } catch (java.io.IOException exception) {
+                plugin.logSevere("Could not remove unsaved arena " + arena.getName(), exception);
+            }
+        }
+        return false;
     }
 
     /**
@@ -290,6 +317,7 @@ public final class ArenaEditService {
         }
         List<String> flat = session.missing("flat");
         session.applyTo(arena);
+        session.setCreated(false);
         arena.setEnabled(session.isEnabled() && flat.isEmpty());
         plugin.getArenas().save();
         session.setDirty(false);

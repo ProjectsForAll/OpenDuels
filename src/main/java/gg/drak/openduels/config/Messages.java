@@ -172,7 +172,7 @@ public final class Messages extends SimpleConfiguration {
         d("admin.help-header", "<gold><bold>OPENDUELS ADMIN</bold></gold>");
         d("admin.help-reload", "<yellow>/duels admin reload</yellow> <gray>Reload configuration");
         d("admin.help-arena", String.join("<newline>",
-                "<yellow>/duels admin arena create <name></yellow> <gray>Create an arena",
+                "<yellow>/duels admin arena create <name></yellow> <gray>Create an arena and open its editor where you stand",
                 "<yellow>/duels admin arena set <arena> <point></yellow> <gray>Set pos1, pos2, spawn1, spawn2, spectator",
                 "<yellow>/duels admin arena point <arena> <point></yellow> <gray>Set a named point (bed1, checkpoint1...)",
                 "<yellow>/duels admin arena region <arena> <region> <pos1|pos2></yellow> <gray>Set a named region corner (goal1, goal2)",
@@ -205,6 +205,7 @@ public final class Messages extends SimpleConfiguration {
         d("arena-edit.exited", "{prefix}<gray>Left the editor for <white>{arena}</white><gray>.");
         d("arena-edit.discarded", "{prefix}<yellow>Left the editor for <white>{arena}</white> <yellow>without saving. "
                 + "Changed blocks stay until the arena is next restored.");
+        d("arena-edit.create-cancelled", "{prefix}<yellow>Left the editor before saving, so arena <white>{arena}</white> <yellow>was not created.");
         d("arena-edit.restoring-blocks", "{prefix}<gray>Restoring the blocks of <white>{arena}</white> <gray>from its last save.");
         d("arena-edit.already-editing", "{prefix}<red>You are already editing <white>{arena}</white><red>.");
         d("arena-edit.taken", "{prefix}<red><white>{player}</white> <red>is already editing <white>{arena}</white><red>.");

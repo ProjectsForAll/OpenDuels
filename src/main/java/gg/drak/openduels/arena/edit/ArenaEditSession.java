@@ -65,6 +65,12 @@ public final class ArenaEditSession {
     /** The point setter's current target. */
     @Setter
     private String pointTarget = "spawn1";
+    /**
+     * The arena was made by {@code /duels admin arena create} for this session. It is removed
+     * again if the session ends before the arena is ever saved.
+     */
+    @Setter
+    private boolean created;
 
     ArenaEditSession(UUID player, Arena arena) {
         this.player = player;

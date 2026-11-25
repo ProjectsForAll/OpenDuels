@@ -199,8 +199,17 @@ public final class AdminCommand extends DuelsCommand {
             } else if (!name.matches("[A-Za-z0-9_-]{1,32}")) {
                 usage(ctx, "/duels admin arena create <name>");
             } else {
-                arenas.create(name);
+                Arena created = arenas.create(name);
                 msg(ctx, "admin.arena-created", "arena", name);
+                // Players building an arena go straight into the editor, as Practice's map setup does.
+                if (ctx.getCommandSender() instanceof Player
+                        && !plugin.getArenaEditor().create((Player) ctx.getCommandSender(), created)) {
+                    try {
+                        arenas.delete(created);
+                    } catch (java.io.IOException exception) {
+                        plugin.logSevere("Could not remove arena " + name + " after its editor failed to open", exception);
+                    }
+                }
             }
             return;
         }
