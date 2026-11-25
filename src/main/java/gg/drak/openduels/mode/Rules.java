@@ -28,11 +28,15 @@ public final class Rules {
     private boolean placeBlocks = false;
     /** Whether players can drop items, and whether a dead player's items drop. */
     private boolean dropItems = false;
-    /** Whether food and saturation drain during the match. */
+    /**
+     * Whether food and saturation drain during the match. Off, food never drops, except for
+     * the hunger a spear's Lunge costs.
+     */
     private boolean hunger = false;
     /**
      * Whether saturation drains during the match. Off, exhaustion is never gained, so neither
-     * saturation nor food drops, and saturation-fuelled healing keeps going.
+     * saturation nor food drops, and saturation-fuelled healing keeps going. A spear's Lunge
+     * still costs its hunger.
      */
     private boolean saturationLoss = true;
     /** Food level given at the start of each round, or -1 for full. */

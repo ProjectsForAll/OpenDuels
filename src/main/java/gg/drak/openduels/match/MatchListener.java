@@ -11,6 +11,8 @@ import gg.drak.openduels.profile.ProfileState;
 import gg.drak.openduels.util.Tasks;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
@@ -233,11 +235,48 @@ public final class MatchListener implements Listener {
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onExhaustion(EntityExhaustionEvent event) {
         Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
-        if (player != null) {
-            Match match = fighting(player);
-            if (match != null && !match.getRules().isSaturationLoss()) {
+        if (player == null) {
+            return;
+        }
+        Match match = fighting(player);
+        if (match == null) {
+            return;
+        }
+        Rules rules = match.getRules();
+        if (event.getExhaustionReason() == EntityExhaustionEvent.ExhaustionReason.ENCHANTMENT_EFFECT) {
+            // Lunge pays for its dash in exhaustion. That cost is part of the spear, not of the
+            // match's hunger rules, so it is charged even where those rules stop food or
+            // saturation from draining. With both rules on, vanilla charges it as usual.
+            if (!rules.isHunger() || !rules.isSaturationLoss()) {
                 event.setCancelled(true);
+                charge(player, event.getExhaustion());
             }
+            return;
+        }
+        if (!rules.isSaturationLoss()) {
+            event.setCancelled(true);
+        }
+    }
+
+    /** Exhaustion below one food point left over from {@link #charge}, per player. */
+    private final Map<Player, Float> leftoverExhaustion = new WeakHashMap<>();
+
+    /**
+     * Takes exhaustion from a player the way vanilla does, every 4 points costing one point of
+     * saturation, or one of food once saturation is gone. The setters fire no
+     * {@link FoodLevelChangeEvent}, so {@link #onFood} leaves the drop in place.
+     */
+    private void charge(Player player, float exhaustion) {
+        Float carried = leftoverExhaustion.get(player);
+        float total = exhaustion + (carried == null ? 0F : carried);
+        int points = (int) (total / 4F);
+        leftoverExhaustion.put(player, total - points * 4F);
+        float saturation = player.getSaturation();
+        float fromSaturation = Math.min(saturation, points);
+        player.setSaturation(saturation - fromSaturation);
+        int fromFood = (int) Math.ceil(points - fromSaturation);
+        if (fromFood > 0) {
+            player.setFoodLevel(Math.max(0, player.getFoodLevel() - fromFood));
         }
     }
 
