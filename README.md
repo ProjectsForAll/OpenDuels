@@ -106,8 +106,8 @@ a new one you can then change.
 
 | Command | Description |
 |---|---|
-| `/duel <player> (<kit> (rounds)\|<rounds>)` | Challenge a player; without a kit, pick one from a menu. `rounds` plays best of 1-15 |
-| `/accept (player)`, `/deny (player)` | Answer a duel request |
+| `/duel <player> (<kit> (rounds)\|<rounds>)` | Challenge a player; without a kit, pick one from a menu. A setup menu then sets the rounds (best of 1-15) and match settings before sending |
+| `/accept (player)`, `/deny (player)` | Answer a duel request; `/accept` (or [ACCEPT] in chat) opens a menu to view the match settings, then confirm or deny. Challenging someone back to the kit they challenged you to accepts it, or opens that menu when the settings differ |
 | `/queue (kit)`, `/ranked (kit)` | Join a queue, or open the queue menu |
 | `/leave` | Leave your queue, editor, spectating session or match (forfeits) |
 | `/spectate <player>` | Watch a match |
@@ -131,6 +131,9 @@ Optional; each one is used only when the plugin is installed.
 - **mcMMO**: fighters gain no XP and cannot use abilities, sub-skills, Rupture, party
   teleports or death penalties. Running super abilities end when the match starts.
 - **FlyingAllowed**: cannot turn flight on for fighters, and fighters cannot start flying.
+- **TAB**: duel spectators and fighters waiting to respawn do not show as spectators
+  (greyed out, at the bottom) in other players' tab lists. TAB's own global spectator fix
+  is not needed for this.
 - **OpenDonut**: switches its own god mode, staff fly, combat tag, `/togglepvp` and double
   jump off for players in a duel, so OpenDuels needs no hook for it.
 - **PlaceholderAPI**: see Placeholders below.

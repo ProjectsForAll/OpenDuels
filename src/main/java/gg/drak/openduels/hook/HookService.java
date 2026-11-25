@@ -18,7 +18,8 @@ import org.bukkit.plugin.PluginManager;
  * when their match starts and {@link #release released} when their survival state is restored.
  *
  * <p>Only fighters are suppressed: spectators are in spectator mode, which needs flight and
- * which neither mcMMO nor FlyingAllowed acts on.
+ * which neither mcMMO nor FlyingAllowed acts on. The TAB hook follows game mode changes
+ * itself, so duel spectators never show as spectators in other players' tab lists.
  *
  * <p>Nothing suppressed here needs to survive a restart. Permission attachments end with the
  * player's session, mcMMO forgets ability and god mode on quit, and walk and fly speed are
@@ -43,6 +44,9 @@ public final class HookService implements Listener {
         }
         if (plugins.isPluginEnabled("FlyingAllowed")) {
             add(new FlyingAllowedHook(plugin, plugins.getPlugin("FlyingAllowed")));
+        }
+        if (plugins.isPluginEnabled("TAB")) {
+            add(new TabHook(plugin));
         }
         plugin.registerListener(this);
     }
