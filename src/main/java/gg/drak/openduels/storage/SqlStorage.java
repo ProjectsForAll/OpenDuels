@@ -6,6 +6,7 @@ import gg.drak.openduels.config.MainConfig;
 import gg.drak.openduels.kit.CustomKit;
 import gg.drak.openduels.kit.Kit;
 import gg.drak.openduels.kit.Layout;
+import gg.drak.openduels.kit.SettingsPreset;
 import gg.drak.openduels.mode.Rules;
 import java.io.File;
 import java.sql.Connection;
@@ -31,6 +32,7 @@ public final class SqlStorage implements Storage {
     private final String stats;
     private final String layouts;
     private final String customKits;
+    private final String presets;
     private HikariDataSource pool;
 
     public SqlStorage(boolean mysql, MainConfig config, File dataFolder) {
@@ -41,6 +43,7 @@ public final class SqlStorage implements Storage {
         this.stats = prefix + "stats";
         this.layouts = prefix + "layouts";
         this.customKits = prefix + "custom_kits";
+        this.presets = prefix + "setting_presets";
     }
 
     @Override
@@ -98,6 +101,13 @@ public final class SqlStorage implements Storage {
                     + "PRIMARY KEY (player_uuid, kit_slot))");
             addColumn(connection, customKits, "kit_icon", "VARCHAR(64) NULL");
             addColumn(connection, customKits, "kit_effects", "VARCHAR(2048) NULL");
+            statement.execute("CREATE TABLE IF NOT EXISTS " + presets + " ("
+                    + "player_uuid VARCHAR(36) NOT NULL, "
+                    + "kit_key VARCHAR(64) NOT NULL, "
+                    + "preset_slot INT NOT NULL, "
+                    + "preset_rules VARCHAR(1024) NOT NULL, "
+                    + "preset_effects VARCHAR(2048) NULL, "
+                    + "PRIMARY KEY (player_uuid, kit_key, preset_slot))");
         }
     }
 
@@ -301,6 +311,49 @@ public final class SqlStorage implements Storage {
     @Override
     public void deleteCustomKit(UUID uuid, int slot) throws SQLException {
         execute("DELETE FROM " + customKits + " WHERE player_uuid = ? AND kit_slot = ?", uuid.toString(), slot);
+    }
+
+    // ---- setting presets ----------------------------------------------------------------
+
+    @Override
+    public List<SettingsPreset> loadPresets(UUID uuid) throws SQLException {
+        List<SettingsPreset> out = new ArrayList<>();
+        try (Connection connection = pool.getConnection();
+             PreparedStatement statement = connection.prepareStatement(
+                     "SELECT kit_key, preset_slot, preset_rules, preset_effects FROM " + presets + " WHERE player_uuid = ?")) {
+            statement.setString(1, uuid.toString());
+            try (ResultSet rows = statement.executeQuery()) {
+                while (rows.next()) {
+                    int slot = rows.getInt(2);
+                    if (SettingsPreset.validSlot(slot)) {
+                        out.add(new SettingsPreset(uuid, rows.getString(1), slot, rows.getString(3), rows.getString(4)));
+                    }
+                }
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public void savePreset(SettingsPreset preset) throws SQLException {
+        int updated = execute("UPDATE " + presets + " SET preset_rules = ?, preset_effects = ?"
+                        + " WHERE player_uuid = ? AND kit_key = ? AND preset_slot = ?",
+                preset.getRules(), preset.getEffects(), preset.getOwner().toString(), preset.getKit(), preset.getSlot());
+        if (updated == 0) {
+            execute("INSERT INTO " + presets + " (preset_rules, preset_effects, player_uuid, kit_key, preset_slot)"
+                            + " VALUES (?, ?, ?, ?, ?)",
+                    preset.getRules(), preset.getEffects(), preset.getOwner().toString(), preset.getKit(), preset.getSlot());
+        }
+    }
+
+    @Override
+    public void deletePreset(UUID uuid, String kit, int slot) throws SQLException {
+        execute("DELETE FROM " + presets + " WHERE player_uuid = ? AND kit_key = ? AND preset_slot = ?", uuid.toString(), kit, slot);
+    }
+
+    @Override
+    public void deletePresets(UUID uuid, String kit) throws SQLException {
+        execute("DELETE FROM " + presets + " WHERE player_uuid = ? AND kit_key = ?", uuid.toString(), kit);
     }
 
     private int execute(String sql, Object... params) throws SQLException {

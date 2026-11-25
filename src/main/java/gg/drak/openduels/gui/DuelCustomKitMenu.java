@@ -77,7 +77,7 @@ public final class DuelCustomKitMenu extends PagedMenu<CustomKit> {
             return;
         }
         EditorButtons.click(player);
-        new DuelSetupMenu(player, target, mode, rounds, this::open).open();
+        new DuelSetupMenu(player, target, mode, kit, rounds, this::open).open();
     }
 
     @Override

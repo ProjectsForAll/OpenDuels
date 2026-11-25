@@ -47,7 +47,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `OpenDuels` | `BetterPlugin` main; builds every service in `onBaseEnabled()` |
 | `config/` | BOU `SimpleConfiguration` files: `config.yml`, `messages.yml`, `modes.yml` |
 | `mode/` | `Mode` (`Source`: preset kit, sender's inventory, own inventory), `Rules`, `MatchType`, `ModeRegistry` (17 preset modes, 2 inventory modes, command aliases) |
-| `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
+| `kit/` | `Kit` (36 + armour + off hand), `Layout`, `SettingsPreset`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
 | `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
@@ -117,6 +117,12 @@ player's survival state is stashed before a match, spectating or editing and res
   current-inventory modes). `/accept` opens `DuelReviewMenu`; only its Confirm calls
   `DuelService.confirm`. A request back to the same non-custom kit auto-accepts when
   `Rules.sameAs` holds (never for `current-inv-same`), otherwise opens the review menu.
+- Players' saved match settings are `SettingsPreset`s (`setting_presets` table/collection), keyed
+  by kit: a mode id, or `custom:<slot>` for a custom kit. Slot 0 is the default for a preset kit
+  (a custom kit's default is its own rules); slots 1-10 are presets. They hold the stored text
+  and only become `Rules` over the mode's rules (`applyTo`), so hits to win and respawn time
+  stay the mode's. `DuelSetupMenu` starts from the default; `DuelPresetsMenu` loads and saves.
+  `ProfileService.deleteCustomKit` deletes that slot's presets too. Queues never read them.
 - `TabHook` uses TAB internals (`TabList.blockSpectator`/`unblockSpectator`) by reflection,
   since TAB's API has no per-player spectator control; it follows `PlayerGameModeChangeEvent`.
 - Hooks into other plugins are only class-loaded after `isPluginEnabled(...)`. Fighters get

@@ -3,6 +3,7 @@ package gg.drak.openduels.profile;
 import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.kit.CustomKit;
 import gg.drak.openduels.kit.Layout;
+import gg.drak.openduels.kit.SettingsPreset;
 import gg.drak.openduels.match.Match;
 import gg.drak.openduels.queue.QueueEntry;
 import gg.drak.openduels.storage.PlayerStats;
@@ -28,6 +29,8 @@ public final class Profile {
     private final Map<String, PlayerStats> stats = new ConcurrentHashMap<>();
     private final Map<String, Layout> layouts = new ConcurrentHashMap<>();
     private final List<CustomKit> customKits = new CopyOnWriteArrayList<>();
+    /** Saved match settings per kit: defaults and numbered presets. */
+    private final List<SettingsPreset> presets = new CopyOnWriteArrayList<>();
 
     private ProfileState state = ProfileState.FREE;
     /** The match being played, or watched while {@link ProfileState#SPECTATING}. */
@@ -48,6 +51,16 @@ public final class Profile {
         for (CustomKit kit : customKits) {
             if (kit.getSlot() == slot) {
                 return kit;
+            }
+        }
+        return null;
+    }
+
+    /** The preset saved for {@code kit} in {@code slot}, or null. */
+    public SettingsPreset preset(String kit, int slot) {
+        for (SettingsPreset preset : presets) {
+            if (preset.getSlot() == slot && preset.getKit().equals(kit)) {
+                return preset;
             }
         }
         return null;

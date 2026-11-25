@@ -3,6 +3,7 @@ package gg.drak.openduels.profile;
 import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.kit.CustomKit;
 import gg.drak.openduels.kit.Layout;
+import gg.drak.openduels.kit.SettingsPreset;
 import gg.drak.openduels.match.Match;
 import gg.drak.openduels.storage.PlayerStats;
 import gg.drak.openduels.util.Tasks;
@@ -67,9 +68,11 @@ public final class ProfileService implements Listener {
             Map<String, PlayerStats> stats = storage.loadStats(profile.getUuid(), elo);
             Map<String, Layout> layouts = storage.loadLayouts(profile.getUuid());
             List<CustomKit> kits = storage.loadCustomKits(profile.getUuid());
+            List<SettingsPreset> presets = storage.loadPresets(profile.getUuid());
             profile.getStats().putAll(stats);
             profile.getLayouts().putAll(layouts);
             profile.getCustomKits().addAll(kits);
+            profile.getPresets().addAll(presets);
             profile.setLoaded(true);
             return profile;
         });
@@ -98,6 +101,7 @@ public final class ProfileService implements Listener {
             profile.getStats().putAll(loaded.getStats());
             profile.getLayouts().putAll(loaded.getLayouts());
             profile.getCustomKits().addAll(loaded.getCustomKits());
+            profile.getPresets().addAll(loaded.getPresets());
             profile.setLoaded(true);
         }));
     }
@@ -218,10 +222,42 @@ public final class ProfileService implements Listener {
         }
     }
 
+    /** Removes {@code kit} and every setting preset saved for it, so a later kit in its slot starts clean. */
     public void deleteCustomKit(Profile profile, CustomKit kit) {
         profile.getCustomKits().remove(kit);
+        String key = SettingsPreset.customKitKey(kit.getSlot());
+        profile.getPresets().removeIf(preset -> preset.getKit().equals(key));
         if (profile.isLoaded()) {
-            plugin.getData().run(storage -> storage.deleteCustomKit(profile.getUuid(), kit.getSlot()));
+            plugin.getData().run(storage -> {
+                storage.deleteCustomKit(profile.getUuid(), kit.getSlot());
+                storage.deletePresets(profile.getUuid(), key);
+            });
+        }
+    }
+
+    /** Puts {@code preset} in its kit's slot, replacing whatever was there, and saves it. */
+    public void savePreset(Profile profile, SettingsPreset preset) {
+        if (!SettingsPreset.validSlot(preset.getSlot())) {
+            return;
+        }
+        SettingsPreset current = profile.preset(preset.getKit(), preset.getSlot());
+        if (current != null) {
+            profile.getPresets().remove(current);
+        }
+        profile.getPresets().add(preset);
+        if (profile.isLoaded()) {
+            plugin.getData().run(storage -> storage.savePreset(preset));
+        }
+    }
+
+    public void deletePreset(Profile profile, String kit, int slot) {
+        SettingsPreset current = profile.preset(kit, slot);
+        if (current == null) {
+            return;
+        }
+        profile.getPresets().remove(current);
+        if (profile.isLoaded()) {
+            plugin.getData().run(storage -> storage.deletePreset(profile.getUuid(), kit, slot));
         }
     }
 

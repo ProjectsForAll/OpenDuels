@@ -65,6 +65,10 @@ public final class Messages extends SimpleConfiguration {
         d("duel.sender-empty-inventory", "{prefix}<red><white>{player}</white><red>'s inventory is empty now, so the duel cannot start.");
         d("duel.rounds", "{prefix}<gray>Best of <white>{rounds}</white> <gray>rounds.");
         d("duel.bad-rounds", "{prefix}<red>Rounds must be a number from 1 to {max}.");
+        d("duel.default-saved", "{prefix}<green>Saved these settings as your default for this kit.");
+        d("duel.default-reset", "{prefix}<gray>Your default for this kit is back to the kit's own settings.");
+        d("duel.preset-saved", "{prefix}<green>Saved these settings to preset <white>{preset}</white>.");
+        d("duel.preset-deleted", "{prefix}<gray>Deleted preset <white>{preset}</white>.");
         d("duel.building-arena", "{prefix}<gray>Building a {mode} <gray>arena; the duel starts in a moment.");
         d("duel.no-arena", "{prefix}<red>There is no free arena for {mode}<red> right now.");
 

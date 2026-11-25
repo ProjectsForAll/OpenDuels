@@ -2,6 +2,7 @@ package gg.drak.openduels.storage;
 
 import gg.drak.openduels.kit.CustomKit;
 import gg.drak.openduels.kit.Layout;
+import gg.drak.openduels.kit.SettingsPreset;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -39,4 +40,13 @@ public interface Storage {
     void saveCustomKit(CustomKit kit) throws Exception;
 
     void deleteCustomKit(UUID uuid, int slot) throws Exception;
+
+    List<SettingsPreset> loadPresets(UUID uuid) throws Exception;
+
+    void savePreset(SettingsPreset preset) throws Exception;
+
+    void deletePreset(UUID uuid, String kit, int slot) throws Exception;
+
+    /** Every preset a player saved for one kit, its default included. */
+    void deletePresets(UUID uuid, String kit) throws Exception;
 }

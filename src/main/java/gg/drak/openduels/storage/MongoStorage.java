@@ -12,6 +12,7 @@ import gg.drak.openduels.config.MainConfig;
 import gg.drak.openduels.kit.CustomKit;
 import gg.drak.openduels.kit.Kit;
 import gg.drak.openduels.kit.Layout;
+import gg.drak.openduels.kit.SettingsPreset;
 import gg.drak.openduels.mode.Rules;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -28,6 +29,7 @@ public final class MongoStorage implements Storage {
     private MongoCollection<Document> stats;
     private MongoCollection<Document> layouts;
     private MongoCollection<Document> customKits;
+    private MongoCollection<Document> presets;
 
     public MongoStorage(MainConfig config) {
         this.config = config;
@@ -41,11 +43,13 @@ public final class MongoStorage implements Storage {
         stats = database.getCollection(prefix + "stats");
         layouts = database.getCollection(prefix + "layouts");
         customKits = database.getCollection(prefix + "custom_kits");
+        presets = database.getCollection(prefix + "setting_presets");
         // Fails fast on a bad URI or unreachable server rather than at the first player join.
         stats.createIndex(Indexes.ascending("uuid"));
         stats.createIndex(Indexes.ascending("mode", "wins"));
         layouts.createIndex(Indexes.ascending("uuid"));
         customKits.createIndex(Indexes.ascending("uuid"));
+        presets.createIndex(Indexes.ascending("uuid", "kit"));
     }
 
     @Override
@@ -180,5 +184,40 @@ public final class MongoStorage implements Storage {
     @Override
     public void deleteCustomKit(UUID uuid, int slot) {
         customKits.deleteOne(Filters.eq("_id", id(uuid, slot)));
+    }
+
+    // ---- setting presets ----------------------------------------------------------------
+
+    @Override
+    public List<SettingsPreset> loadPresets(UUID uuid) {
+        List<SettingsPreset> out = new ArrayList<>();
+        for (Document doc : presets.find(Filters.eq("uuid", uuid.toString()))) {
+            int slot = doc.getInteger("slot", -1);
+            if (SettingsPreset.validSlot(slot)) {
+                out.add(new SettingsPreset(uuid, doc.getString("kit"), slot, doc.getString("rules"), doc.getString("effects")));
+            }
+        }
+        return out;
+    }
+
+    @Override
+    public void savePreset(SettingsPreset preset) {
+        Document doc = new Document("_id", id(preset.getOwner(), preset.getKit() + ":" + preset.getSlot()))
+                .append("uuid", preset.getOwner().toString())
+                .append("kit", preset.getKit())
+                .append("slot", preset.getSlot())
+                .append("rules", preset.getRules())
+                .append("effects", preset.getEffects());
+        presets.replaceOne(Filters.eq("_id", doc.getString("_id")), doc, new ReplaceOptions().upsert(true));
+    }
+
+    @Override
+    public void deletePreset(UUID uuid, String kit, int slot) {
+        presets.deleteOne(Filters.eq("_id", id(uuid, kit + ":" + slot)));
+    }
+
+    @Override
+    public void deletePresets(UUID uuid, String kit) {
+        presets.deleteMany(Filters.and(Filters.eq("uuid", uuid.toString()), Filters.eq("kit", kit)));
     }
 }
