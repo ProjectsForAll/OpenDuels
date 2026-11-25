@@ -84,7 +84,9 @@ final class GeneralPvpHook implements DuelHook {
 
     @Override
     public void suppress(Player player) {
-        // Granted in beforeStash, which every match passes through before suppress.
+        // beforeStash is skipped when a stash file already exists, so a fighter is granted the
+        // bypass here as well, before the first kit is given; granting twice does nothing.
+        beforeStash(player);
     }
 
     @Override

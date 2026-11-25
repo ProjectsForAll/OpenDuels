@@ -9,14 +9,29 @@ import org.bukkit.entity.Player;
 
 /**
  * What a challenged player sees on accepting a duel request: the kit and rounds, a button to
- * read every match setting, then Confirm or Deny. Closing it leaves the request waiting.
+ * read every match setting, then Confirm or Deny. The request's timer stops while this menu
+ * is open; closing it leaves the request waiting with the time it had left.
  */
 public final class DuelReviewMenu extends Menu {
     private final DuelService.Request request;
+    /** The settings view opened from this menu, which also keeps the request's timer stopped. */
+    private Menu view;
 
     public DuelReviewMenu(Player player, DuelService.Request request) {
         super(player, "Duel from " + request.senderName(), "<red>", 4);
         this.request = request;
+    }
+
+    /** Stops the request's timer while this menu, or the settings view it opened, is open. */
+    @Override
+    public void open() {
+        plugin.getDuels().reviewing(getPlayer(), request, this);
+        super.open();
+    }
+
+    /** Whether an open inventory's holder is this menu or the settings view it opened. */
+    public boolean shows(Object holder) {
+        return holder == this || (view != null && holder == view);
     }
 
     @Override
@@ -44,7 +59,8 @@ public final class DuelReviewMenu extends Menu {
                 "",
                 "<yellow>Click to view"), Click.of(() -> {
             EditorButtons.click(getPlayer());
-            CustomKitSettingsMenu.view(getPlayer(), request.rules(), DuelSetupMenu.settingsFor(mode), this::open).open();
+            view = CustomKitSettingsMenu.view(getPlayer(), request.rules(), DuelSetupMenu.settingsFor(mode), this::open);
+            view.open();
         }));
 
         set(15, Buttons.make(Material.CLOCK, Buttons.title("<gray>", "Decide Later"),

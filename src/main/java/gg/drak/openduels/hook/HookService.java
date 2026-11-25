@@ -51,6 +51,14 @@ public final class HookService implements Listener {
         if (plugins.isPluginEnabled("GeneralPVP")) {
             add(new GeneralPvpHook(plugin, plugins.getPlugin("GeneralPVP")));
         }
+        if (plugins.isPluginEnabled("AxGraves")) {
+            try {
+                hooks.add(new AxGravesHook(plugin, plugins.getPlugin("AxGraves")));
+                plugin.logInfo("Hooked into AxGraves: no graves spawn for players in a duel or editor.");
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not hook into AxGraves; graves may spawn in duels.", exception);
+            }
+        }
         plugin.registerListener(this);
     }
 

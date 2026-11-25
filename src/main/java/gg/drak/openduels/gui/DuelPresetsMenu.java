@@ -10,9 +10,10 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.ClickType;
 
 /**
- * The sender's saved match settings for the kit of a {@link DuelSetupMenu}: their default
- * for the kit and {@link SettingsPreset#MAX_SLOTS} numbered presets. Loading one sets it on
- * the duel being set up; saving stores that duel's current settings.
+ * The match settings for the kit of a {@link DuelSetupMenu}: the server's default and the
+ * sender's {@link SettingsPreset#MAX_SLOTS} numbered presets, one of which they can make
+ * their default. Loading one sets it on the duel being set up; saving stores that duel's
+ * current settings.
  */
 public final class DuelPresetsMenu extends Menu {
     /** Preset slots 1 to 10, five to a row. */
@@ -40,46 +41,24 @@ public final class DuelPresetsMenu extends Menu {
         set(bottomCentre(), Buttons.back(), Click.of(setup::open));
     }
 
+    /** The server's default for the kit, its own rules; used for every duel unless a preset is the default. */
     private void drawDefault() {
-        Rules current = setup.defaultRules();
+        Rules server = setup.serverDefault();
         List<String> lore = new ArrayList<>();
-        lore.add(setup.isCustomKit() ? "<white>Saved with your custom kit." : "<white>Used whenever you duel with this kit.");
+        lore.add(setup.isCustomKit() ? "<white>The settings saved with your kit." : "<white>The kit's own settings.");
+        lore.add(setup.defaultNumber() < 0
+                ? "<green>Your default for this kit."
+                : "<gray>Your default is preset <white>" + setup.defaultNumber() + "<gray>.");
         lore.add("");
-        lore.addAll(describe(current));
+        lore.addAll(describe(server));
         lore.add("");
-        lore.add("<green>Left click: <white>use for this duel");
-        lore.add("<aqua>Right click: <white>save this duel's settings");
-        boolean savedRow = !setup.isCustomKit()
-                && setup.profile().preset(setup.kitKey(), SettingsPreset.DEFAULT_SLOT) != null;
-        if (savedRow) {
-            lore.add("<red>Shift + right click: <white>back to the kit's own");
-        }
-        set(DEFAULT_BUTTON, EditorButtons.glint(Buttons.make(Material.NETHER_STAR, Buttons.title("<gold>", "Your Default"), lore),
-                current.sameAs(setup.rules())), event -> {
-            Player player = getPlayer();
-            if (event.getClick() == ClickType.SHIFT_RIGHT) {
-                if (!savedRow) {
-                    EditorButtons.deny(player);
-                    return;
-                }
-                EditorButtons.confirm(player);
-                plugin.getProfiles().deletePreset(setup.profile(), setup.kitKey(), SettingsPreset.DEFAULT_SLOT);
-                plugin.getMessages().send(player, "duel.default-reset");
-                refresh();
-            } else if (Click.right(event)) {
-                if (!setup.saveDefault()) {
-                    EditorButtons.deny(player);
-                    return;
-                }
-                EditorButtons.confirm(player);
-                plugin.getMessages().send(player, "duel.default-saved");
-                refresh();
-            } else {
-                EditorButtons.click(player);
-                setup.load(current);
-                setup.open();
-            }
-        });
+        lore.add("<green>Click: <white>use for this duel");
+        set(DEFAULT_BUTTON, EditorButtons.glint(Buttons.make(Material.NETHER_STAR, Buttons.title("<gold>", "Server Default"), lore),
+                server.sameAs(setup.rules())), Click.of(() -> {
+            EditorButtons.click(getPlayer());
+            setup.load(server);
+            setup.open();
+        }));
     }
 
     private void drawPreset(Profile profile, int number, int slot) {
@@ -94,18 +73,39 @@ public final class DuelPresetsMenu extends Menu {
             return;
         }
         Rules saved = setup.fromPreset(preset);
-        List<String> lore = new ArrayList<>(describe(saved));
+        boolean isDefault = setup.defaultNumber() == number;
+        List<String> lore = new ArrayList<>();
+        if (isDefault) {
+            lore.add("<green>Your default for this kit.");
+            lore.add("");
+        }
+        lore.addAll(describe(saved));
         lore.add("");
         lore.add("<green>Left click: <white>use for this duel");
+        lore.add(isDefault
+                ? "<gold>Shift + left click: <white>back to the server default"
+                : "<gold>Shift + left click: <white>make your default");
         lore.add("<aqua>Right click: <white>overwrite with this duel's");
         lore.add("<red>Shift + right click: <white>delete");
-        set(slot, EditorButtons.glint(Buttons.make(Material.PAPER, Buttons.title("<aqua>", "Preset " + number), lore),
+        set(slot, EditorButtons.glint(Buttons.make(isDefault ? Material.ENCHANTED_BOOK : Material.PAPER,
+                Buttons.title(isDefault ? "<green>" : "<aqua>", "Preset " + number), lore),
                 saved.sameAs(setup.rules())), event -> {
             Player player = getPlayer();
             if (event.getClick() == ClickType.SHIFT_RIGHT) {
                 EditorButtons.confirm(player);
+                if (isDefault) {
+                    plugin.getProfiles().deletePreset(profile, setup.kitKey(), SettingsPreset.DEFAULT_SLOT);
+                }
                 plugin.getProfiles().deletePreset(profile, setup.kitKey(), number);
                 plugin.getMessages().send(player, "duel.preset-deleted", "preset", number);
+                refresh();
+            } else if (event.getClick() == ClickType.SHIFT_LEFT) {
+                EditorButtons.confirm(player);
+                if (setup.toggleDefault(number)) {
+                    plugin.getMessages().send(player, "duel.default-set", "preset", number);
+                } else {
+                    plugin.getMessages().send(player, "duel.default-reset");
+                }
                 refresh();
             } else if (Click.right(event)) {
                 save(profile, number);

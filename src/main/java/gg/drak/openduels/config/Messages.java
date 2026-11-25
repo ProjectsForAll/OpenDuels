@@ -53,7 +53,7 @@ public final class Messages extends SimpleConfiguration {
         d("duel.received", "{prefix}<white>{player}</white> <gray>challenged you to {mode}<gray>! "
                 + "<click:run_command:'/accept {player}'><hover:show_text:'<green>Review and accept'><green><bold>[ACCEPT]</bold></green></hover></click> "
                 + "<click:run_command:'/deny {player}'><hover:show_text:'<red>Deny'><red><bold>[DENY]</bold></red></hover></click>");
-        d("duel.changed-settings", "{prefix}<yellow>This duel changes the kit's match settings; review them before confirming.");
+        d("duel.settings-warning", "<yellow><italic>Warning: <light_purple><italic>{player} <yellow><italic>has changed settings for this match. Ensure you are okay with their changes.");
         d("duel.mutual", "{prefix}<gray>You and <white>{player}</white> <gray>challenged each other to {mode}<gray>, so the duel is on!");
         d("duel.mutual-review", "{prefix}<white>{player}</white> <gray>already challenged you to {mode} <gray>with other settings. Review them below.");
         d("duel.request-gone", "{prefix}<red>The duel request from <white>{player}</white> <red>is no longer waiting.");
@@ -66,8 +66,8 @@ public final class Messages extends SimpleConfiguration {
         d("duel.sender-empty-inventory", "{prefix}<red><white>{player}</white><red>'s inventory is empty now, so the duel cannot start.");
         d("duel.rounds", "{prefix}<gray>Best of <white>{rounds}</white> <gray>rounds.");
         d("duel.bad-rounds", "{prefix}<red>Rounds must be a number from 1 to {max}.");
-        d("duel.default-saved", "{prefix}<green>Saved these settings as your default for this kit.");
-        d("duel.default-reset", "{prefix}<gray>Your default for this kit is back to the kit's own settings.");
+        d("duel.default-set", "{prefix}<green>Preset <white>{preset}</white> <green>is now your default for this kit.");
+        d("duel.default-reset", "{prefix}<gray>Your default for this kit is back to the server default.");
         d("duel.preset-saved", "{prefix}<green>Saved these settings to preset <white>{preset}</white>.");
         d("duel.preset-deleted", "{prefix}<gray>Deleted preset <white>{preset}</white>.");
         d("duel.building-arena", "{prefix}<gray>Building a {mode} <gray>arena; the duel starts in a moment.");

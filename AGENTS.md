@@ -122,16 +122,23 @@ player's survival state is stashed before a match, spectating or editing and res
   current-inventory modes). `/accept` opens `DuelReviewMenu`; only its Confirm calls
   `DuelService.confirm`. A request back to the same non-custom kit auto-accepts when
   `Rules.sameAs` holds (never for `current-inv-same`), otherwise opens the review menu.
+  A request's timer is paused while its target has `DuelReviewMenu` (or the settings view it
+  opened) open; `DuelService`'s ticker resumes it once neither is the open inventory.
 - Players' saved match settings are `SettingsPreset`s (`setting_presets` table/collection), keyed
-  by kit: a mode id, or `custom:<slot>` for a custom kit. Slot 0 is the default for a preset kit
-  (a custom kit's default is its own rules); slots 1-10 are presets. They hold the stored text
-  and only become `Rules` over the mode's rules (`applyTo`), so hits to win and respawn time
-  stay the mode's. `DuelSetupMenu` starts from the default; `DuelPresetsMenu` loads and saves.
+  by kit: a mode id, or `custom:<slot>` for a custom kit. Slots 1-10 are presets; slot 0 only
+  names which preset is the player's default (`defaultPointer`/`defaultPreset`, rules text
+  `default-preset=<n>`). With none, the default is the server's: the kit's own rules (the
+  nether star in `DuelPresetsMenu`). Shift + left click on a preset toggles it as the default.
+  Presets hold the stored text and only become `Rules` over the mode's rules (`applyTo`), so hits
+  to win and respawn time stay the mode's. `DuelSetupMenu` starts from the default.
   `ProfileService.deleteCustomKit` deletes that slot's presets too. Queues never read them.
 - `TabHook` uses TAB internals (`TabList.blockSpectator`/`unblockSpectator`) by reflection,
   since TAB's API has no per-player spectator control; it follows `PlayerGameModeChangeEvent`.
 - Hooks into other plugins are only class-loaded after `isPluginEnabled(...)`. Fighters get
   `HookService.suppress` at match start; `StashService.restore` calls `release`.
-  `GeneralPvpHook` grants GeneralPVP's bypass permissions in `beforeStash` instead, so they
-  cover editors as well as fighters (GeneralPVP drops stacks over its caps every 5 ticks). OpenDonut
+  `GeneralPvpHook` grants GeneralPVP's bypass permissions in `beforeStash` (and again in
+  `suppress`, since `stash` skips `beforeStash` when a stash file exists), so they cover editors
+  as well as fighters (GeneralPVP drops stacks over its caps every 5 ticks). `AxGravesHook`
+  cancels AxGraves' `GravePreSpawnEvent` (registered by reflection through `registerEvent`) for
+  players not FREE/QUEUED and for deaths in the instance or edit world. OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).

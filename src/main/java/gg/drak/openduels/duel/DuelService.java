@@ -117,7 +117,7 @@ public final class DuelService {
             plugin.getMessages().send(target, "duel.rounds", "rounds", rules.getRounds());
         }
         if (!rules.sameAs(mode.getRules())) {
-            plugin.getMessages().send(target, "duel.changed-settings");
+            plugin.getMessages().send(target, "duel.settings-warning", "player", sender.getName());
         }
     }
 
@@ -298,6 +298,7 @@ public final class DuelService {
     }
 
     private void expire() {
+        resumeClosedReviews();
         for (Map<UUID, Request> pending : requests.values()) {
             Iterator<Request> iterator = pending.values().iterator();
             while (iterator.hasNext()) {
@@ -314,7 +315,34 @@ public final class DuelService {
         }
     }
 
-    @lombok.Value
+    /**
+     * Called when {@code target} opens the review menu for {@code request}: its timer stops
+     * until they leave that menu (and the settings view it opens) without answering.
+     */
+    public void reviewing(Player target, Request request, DuelReviewMenu menu) {
+        if (target.getUniqueId().equals(request.target()) && pending(request)) {
+            request.pause(menu);
+        }
+    }
+
+    /** Restarts the timers of requests whose targets left the review menu without answering. */
+    private void resumeClosedReviews() {
+        for (Map<UUID, Request> pending : requests.values()) {
+            for (Request request : pending.values()) {
+                DuelReviewMenu menu = request.reviewMenu();
+                if (menu == null) {
+                    continue;
+                }
+                Player target = Bukkit.getPlayer(request.target());
+                Object holder = target == null ? null : target.getOpenInventory().getTopInventory().getHolder(false);
+                if (holder == null || !menu.shows(holder)) {
+                    request.resume();
+                }
+            }
+        }
+    }
+
+    @lombok.Getter
     @lombok.experimental.Accessors(fluent = true)
     public static final class Request {
         private final UUID sender;
@@ -323,10 +351,44 @@ public final class DuelService {
         private final Mode mode;
         /** The sender's copy of the mode's rules, as the match will play them. */
         private final Rules rules;
-        private final long expiresAt;
+        /** When the request runs out, while its timer runs. */
+        @lombok.Getter(lombok.AccessLevel.NONE)
+        private long expiresAt;
+        /** Time left, kept while the target has the review menu open. */
+        @lombok.Getter(lombok.AccessLevel.NONE)
+        private long pausedLeft;
+        /** The review menu holding the timer, or null while it runs. */
+        private DuelReviewMenu reviewMenu;
 
-        public boolean expired() {
-            return System.currentTimeMillis() > expiresAt;
+        Request(UUID sender, String senderName, UUID target, Mode mode, Rules rules, long expiresAt) {
+            this.sender = sender;
+            this.senderName = senderName;
+            this.target = target;
+            this.mode = mode;
+            this.rules = rules;
+            this.expiresAt = expiresAt;
+        }
+
+        public synchronized boolean expired() {
+            return reviewMenu == null && System.currentTimeMillis() > expiresAt;
+        }
+
+        synchronized void pause(DuelReviewMenu menu) {
+            if (reviewMenu == null) {
+                pausedLeft = Math.max(0L, expiresAt - System.currentTimeMillis());
+            }
+            reviewMenu = menu;
+        }
+
+        synchronized void resume() {
+            if (reviewMenu != null) {
+                reviewMenu = null;
+                expiresAt = System.currentTimeMillis() + pausedLeft;
+            }
+        }
+
+        synchronized DuelReviewMenu reviewMenu() {
+            return reviewMenu;
         }
     }
 }

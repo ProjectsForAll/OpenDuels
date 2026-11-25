@@ -6,8 +6,8 @@ import java.util.UUID;
 import lombok.Getter;
 
 /**
- * Match settings a player saved for one kit: their default for a preset kit (slot
- * {@link #DEFAULT_SLOT}) or one of {@link #MAX_SLOTS} numbered presets.
+ * Match settings a player saved for one kit: one of {@link #MAX_SLOTS} numbered presets, or
+ * the row in slot {@link #DEFAULT_SLOT} that names which of them is the player's default.
  *
  * <p>The settings are kept in their stored text form and only become {@link Rules} over a
  * mode's own rules ({@link #applyTo}), so settings the text does not carry (a mode's hits to
@@ -15,8 +15,13 @@ import lombok.Getter;
  */
 @Getter
 public final class SettingsPreset {
-    /** The player's own default for a preset kit. A custom kit's default is the kit's own rules. */
+    /**
+     * The row naming the player's default preset for the kit, its rules text being
+     * {@link #DEFAULT_PREFIX} and the preset number. With no such row the default is the
+     * server's: the kit's own rules.
+     */
     public static final int DEFAULT_SLOT = 0;
+    private static final String DEFAULT_PREFIX = "default-preset=";
     /** Numbered presets each kit can hold, slots 1 to this. */
     public static final int MAX_SLOTS = 10;
 
@@ -39,6 +44,27 @@ public final class SettingsPreset {
 
     public static SettingsPreset of(UUID owner, String kit, int slot, Rules rules) {
         return new SettingsPreset(owner, kit, slot, rules.serialize(), CustomKit.writeEffects(rules.getStartEffects()));
+    }
+
+    /** The {@link #DEFAULT_SLOT} row making preset {@code number} the default for {@code kit}. */
+    public static SettingsPreset defaultPointer(UUID owner, String kit, int number) {
+        return new SettingsPreset(owner, kit, DEFAULT_SLOT, DEFAULT_PREFIX + number, "");
+    }
+
+    /**
+     * The preset number a {@link #DEFAULT_SLOT} row names, or -1 for any other row, including
+     * one holding settings of its own rather than a preset number.
+     */
+    public int defaultPreset() {
+        if (slot != DEFAULT_SLOT || !rules.startsWith(DEFAULT_PREFIX)) {
+            return -1;
+        }
+        try {
+            int number = Integer.parseInt(rules.substring(DEFAULT_PREFIX.length()).trim());
+            return number > DEFAULT_SLOT && number <= MAX_SLOTS ? number : -1;
+        } catch (NumberFormatException exception) {
+            return -1;
+        }
     }
 
     public static boolean validSlot(int slot) {
