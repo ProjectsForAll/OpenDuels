@@ -129,7 +129,8 @@ public final class ModeRegistry {
 
     private final ModesConfig config;
     private final Map<String, Mode> modes = new LinkedHashMap<>();
-
+    /** Whether players may build custom kits and duel with them ({@code modes.custom.enabled}). */
+    private boolean customKitsEnabled = true;
 
     public ModeRegistry(ModesConfig config) {
         this.config = config;
@@ -138,6 +139,7 @@ public final class ModeRegistry {
 
     public void reload() {
         modes.clear();
+        customKitsEnabled = config.value(Mode.CUSTOM_ID, "enabled", true);
         for (Definition definition : DEFINITIONS) {
             Mode mode = read(definition);
             if (mode != null) {
@@ -194,6 +196,57 @@ public final class ModeRegistry {
                 rules,
                 null,
                 definition.source());
+    }
+
+    public boolean customKitsEnabled() {
+        return customKitsEnabled;
+    }
+
+    /**
+     * Whether duels with {@code mode} may start: custom kits while they are enabled, preset and
+     * inventory modes while their id is still enabled. Requests and queue entries hold the
+     * {@code Mode} they were made with, so this catches kits disabled since.
+     */
+    public boolean available(Mode mode) {
+        if (mode == null) {
+            return false;
+        }
+        return mode.isCustom() ? customKitsEnabled : modes.containsKey(mode.getId());
+    }
+
+    /** Whether the built-in mode {@code id}, or custom kits for {@code custom}, is enabled. */
+    public boolean isEnabled(String id) {
+        return id.equals(Mode.CUSTOM_ID) ? customKitsEnabled : modes.containsKey(id);
+    }
+
+    /**
+     * Writes {@code modes.<id>.enabled} to {@code modes.yml} and rebuilds the registry, so a
+     * disabled kit drops out of every menu and command that lists modes.
+     */
+    public void setEnabled(String id, boolean enabled) {
+        config.write("modes." + id + ".enabled", enabled);
+        reload();
+    }
+
+    /**
+     * The id a kit name stands for, enabled or not: a built-in mode id or alias, or
+     * {@code custom}; null for anything else.
+     */
+    public static String kitId(String input) {
+        if (input == null || input.isEmpty()) {
+            return null;
+        }
+        String key = input.toLowerCase(Locale.ROOT);
+        key = ALIASES.getOrDefault(key, key);
+        if (key.equals(Mode.CUSTOM_ID)) {
+            return key;
+        }
+        for (Definition definition : DEFINITIONS) {
+            if (definition.id().equals(key)) {
+                return key;
+            }
+        }
+        return null;
     }
 
     public Collection<Mode> all() {

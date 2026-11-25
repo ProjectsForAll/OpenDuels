@@ -80,6 +80,10 @@ public final class PlayerCommands {
                 rounds = parsed;
             }
             if (arg(ctx, 1).equalsIgnoreCase(Mode.CUSTOM_ID)) {
+                if (!plugin.getModes().customKitsEnabled()) {
+                    msg(ctx, "editor.custom-disabled");
+                    return;
+                }
                 new DuelCustomKitMenu(player, target, rounds).open();
                 return;
             }
@@ -102,7 +106,11 @@ public final class PlayerCommands {
                     return onlineNames(arg(ctx, 0));
                 case 2: {
                     List<String> options = new ArrayList<>(plugin.getModes().ids());
-                    options.addAll(List.of(Mode.CUSTOM_ID, "neth_pot", "smp", "kart", "current_inv_same", "current_inv_different"));
+                    for (String alias : List.of(Mode.CUSTOM_ID, "neth_pot", "smp", "kart", "current_inv_same", "current_inv_different")) {
+                        if (alias.equals(Mode.CUSTOM_ID) ? plugin.getModes().customKitsEnabled() : plugin.getModes().get(alias) != null) {
+                            options.add(alias);
+                        }
+                    }
                     options.addAll(List.of("1", "3", "5"));
                     return filter(options, arg(ctx, 1));
                 }

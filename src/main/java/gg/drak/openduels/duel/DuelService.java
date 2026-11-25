@@ -74,6 +74,10 @@ public final class DuelService {
             return;
         }
         Object modeName = Text.raw(mode.getDisplayName());
+        if (!plugin.getModes().available(mode)) {
+            plugin.getMessages().send(sender, "duel.kit-disabled", "mode", modeName);
+            return;
+        }
         if (!plugin.getArenas().hasArenaFor(mode)) {
             plugin.getMessages().send(sender, "duel.no-arena", "mode", modeName);
             return;
@@ -193,6 +197,12 @@ public final class DuelService {
         remove(request);
         if (sender == null) {
             plugin.getMessages().send(target, "general.unknown-player", "player", request.senderName());
+            return;
+        }
+        if (!plugin.getModes().available(request.mode())) {
+            Object modeName = Text.raw(request.mode().getDisplayName());
+            plugin.getMessages().send(target, "duel.kit-disabled", "mode", modeName);
+            plugin.getMessages().send(sender, "duel.kit-disabled", "mode", modeName);
             return;
         }
         begin(request, sender, target, true);

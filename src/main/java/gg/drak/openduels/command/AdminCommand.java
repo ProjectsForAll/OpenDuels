@@ -30,7 +30,7 @@ public final class AdminCommand extends DuelsCommand {
     /** Every admin subcommand node is this prefix plus the subcommand name. */
     public static final String ADMIN_NODE = "openduels.commands.admin.";
     private static final List<String> ADMIN_SUBCOMMANDS = List.of(
-            "help", "reload", "arena", "kit", "resetstats", "endmatch", "edit", "wand");
+            "help", "reload", "arena", "kit", "kits", "resetstats", "endmatch", "edit", "wand");
     private static final List<String> ARENA_ACTIONS = List.of(
             "create", "delete", "set", "point", "region", "types", "voidy", "buildlimit", "save", "enable", "disable",
             "info", "list", "tp", "clone");
@@ -100,6 +100,9 @@ public final class AdminCommand extends DuelsCommand {
                 break;
             case "kit":
                 kit(ctx);
+                break;
+            case "kits":
+                kits(ctx);
                 break;
             case "resetstats": {
                 if (n(ctx) < 2) {
@@ -534,6 +537,59 @@ public final class AdminCommand extends DuelsCommand {
         }
     }
 
+    /** {@code /duels admin kits <enable|disable|list> (kit)}; {@code custom} toggles custom kits. */
+    private void kits(CommandContext ctx) {
+        ModeRegistry modes = plugin.getModes();
+        String action = a(ctx, 1).toLowerCase(Locale.ROOT);
+        if (action.equals("list")) {
+            List<String> enabled = new ArrayList<>();
+            List<String> disabled = new ArrayList<>();
+            for (String id : kitIds()) {
+                (modes.isEnabled(id) ? enabled : disabled).add(id);
+            }
+            msg(ctx, "admin.kits-list", "enabled", enabled.isEmpty() ? "none" : String.join(", ", enabled),
+                    "disabled", disabled.isEmpty() ? "none" : String.join(", ", disabled));
+            return;
+        }
+        if (!(action.equals("enable") || action.equals("disable")) || n(ctx) < 3) {
+            usage(ctx, "/duels admin kits <enable|disable|list> (kit)");
+            return;
+        }
+        String id = ModeRegistry.kitId(a(ctx, 2));
+        if (id == null) {
+            msg(ctx, "admin.kits-unknown", "kit", a(ctx, 2), "kits", String.join(", ", kitIds()));
+            return;
+        }
+        boolean enable = action.equals("enable");
+        String state = enable ? "enabled" : "disabled";
+        if (modes.isEnabled(id) == enable) {
+            msg(ctx, "admin.kits-already", "mode", kitName(id), "state", state);
+            return;
+        }
+        Object name = kitName(id);
+        modes.setEnabled(id, enable);
+        if (!enable && !id.equals(Mode.CUSTOM_ID)) {
+            plugin.getQueues().removeMode(id);
+        }
+        msg(ctx, "admin.kits-toggled", "mode", enable ? kitName(id) : name, "state", state);
+    }
+
+    /** Every kit {@code kits} can toggle: the built-in modes, then {@code custom}. */
+    private static List<String> kitIds() {
+        List<String> ids = ModeRegistry.definedIds();
+        ids.add(Mode.CUSTOM_ID);
+        return ids;
+    }
+
+    /** The display name of an enabled kit, or its id while it is disabled. */
+    private Object kitName(String id) {
+        if (id.equals(Mode.CUSTOM_ID)) {
+            return Text.raw("<green>Custom Kits</green>");
+        }
+        Mode mode = plugin.getModes().get(id);
+        return mode == null ? id : Text.raw(mode.getDisplayName());
+    }
+
     // ---- completion ---------------------------------------------------------------------
 
     @Override
@@ -572,6 +628,22 @@ public final class AdminCommand extends DuelsCommand {
                     return filter(List.of("set", "reset", "give"), a(ctx, 1));
                 }
                 return count == 3 ? presetIds(a(ctx, 2)) : List.of();
+            }
+            case "kits": {
+                if (count == 2) {
+                    return filter(List.of("enable", "disable", "list"), a(ctx, 1));
+                }
+                String action = a(ctx, 1).toLowerCase(Locale.ROOT);
+                if (count != 3 || !(action.equals("enable") || action.equals("disable"))) {
+                    return List.of();
+                }
+                List<String> options = new ArrayList<>();
+                for (String id : kitIds()) {
+                    if (plugin.getModes().isEnabled(id) != action.equals("enable")) {
+                        options.add(id);
+                    }
+                }
+                return filter(options, a(ctx, 2));
             }
             case "resetstats": case "endmatch":
                 return count == 2 ? onlineNames(a(ctx, 1)) : List.of();

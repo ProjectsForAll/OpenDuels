@@ -41,7 +41,9 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
                 out.add(new Choice(mode));
             }
         }
-        out.add(new Choice(null));
+        if (plugin.getModes().customKitsEnabled()) {
+            out.add(new Choice(null));
+        }
         out.addAll(inventories);
         return out;
     }
@@ -83,7 +85,7 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
     protected void click(Choice choice, InventoryClickEvent event) {
         if (choice.mode == null) {
             Profile profile = plugin.getProfiles().get(getPlayer());
-            if (profile != null && !profile.getCustomKits().isEmpty()) {
+            if (profile != null && !profile.getCustomKits().isEmpty() && plugin.getModes().customKitsEnabled()) {
                 new DuelCustomKitMenu(getPlayer(), target, rounds).open();
             }
             return;

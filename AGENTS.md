@@ -108,6 +108,11 @@ player's survival state is stashed before a match, spectating or editing and res
   `openduels.commands.admin.<subcommand>` (declared in `plugin.yml`, children of
   `openduels.commands.admin.*` and `openduels.admin`). A new admin subcommand needs the node,
   a `admin.help-<subcommand>` message and a case in `AdminCommand`.
+- `/duels admin kits <enable|disable|list> (kit)` writes `modes.<id>.enabled` (`modes.custom.enabled`
+  for custom kits) through `ModeRegistry.setEnabled`, which rebuilds the registry, so a disabled
+  mode is simply absent from every menu and completion. Requests and queue entries keep their
+  `Mode`, so `DuelService.send`/`confirm` check `ModeRegistry.available`, and disabling a mode
+  empties its queues. New entry points to custom kits check `customKitsEnabled()`.
 - Arena types are validated against `ModeRegistry.arenaTypes()` (map types, `custom`, mode ids),
   never a hand-written list.
 - A match's rules start as the mode's shared `Rules`; per-match changes (a duel's round count)

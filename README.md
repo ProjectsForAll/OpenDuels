@@ -48,7 +48,9 @@ use `flat` arenas by default (`map-type` in `modes.yml`) and are never ranked or
 Sword, Mace, Spear Elytra, Spear Mace, Vanilla (crystal), UHC, Axe, Diamond Pot, Bed Fight,
 Bed Rush, Boxing, Bridge, Cart, Netherite SMP, NethPot, Spleef and Sumo. Every kit's
 loadout, rules and icon can be changed in `modes.yml`, and any kit can be replaced in game
-with `/duels admin kit set <kit>` (your inventory becomes the kit).
+with `/duels admin kit set <kit>` (your inventory becomes the kit). `/duels admin kits
+disable <kit>` hides a kit from every menu and command until `/duels admin kits enable <kit>`;
+`custom` as the kit turns custom kits off or on.
 
 Players can rearrange any preset kit with the kit editor, and build custom kits of their
 own: amounts, enchantments, potion durations, an icon, a name and match settings. The custom

@@ -106,6 +106,7 @@ permissions:
       openduels.commands.admin.reload: true
       openduels.commands.admin.arena: true
       openduels.commands.admin.kit: true
+      openduels.commands.admin.kits: true
       openduels.commands.admin.resetstats: true
       openduels.commands.admin.endmatch: true
       openduels.commands.admin.edit: true
@@ -121,6 +122,9 @@ permissions:
     default: op
   openduels.commands.admin.kit:
     description: /duels admin kit, to set, reset and give preset kits
+    default: op
+  openduels.commands.admin.kits:
+    description: /duels admin kits, to enable and disable kits (custom for custom kits)
     default: op
   openduels.commands.admin.resetstats:
     description: /duels admin resetstats, to wipe a player's stats

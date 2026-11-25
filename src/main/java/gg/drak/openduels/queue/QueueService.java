@@ -110,6 +110,23 @@ public final class QueueService {
         }
     }
 
+    /** Takes everyone queued for mode {@code modeId} out of both its queues and tells them. */
+    public void removeMode(String modeId) {
+        for (boolean ranked : new boolean[] {false, true}) {
+            List<QueueEntry> list = queues.remove(modeId + (ranked ? ":ranked" : ":unranked"));
+            if (list == null) {
+                continue;
+            }
+            for (QueueEntry entry : list) {
+                Player player = org.bukkit.Bukkit.getPlayer(entry.player());
+                if (player != null) {
+                    leave(player, false);
+                    plugin.getMessages().send(player, "queue.kit-disabled", "mode", Text.raw(entry.mode().getDisplayName()));
+                }
+            }
+        }
+    }
+
     private Object label(boolean ranked) {
         return Text.raw(plugin.getMessages().raw(ranked ? "queue.label-ranked" : "queue.label-unranked"));
     }

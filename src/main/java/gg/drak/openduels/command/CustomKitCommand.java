@@ -38,6 +38,11 @@ public final class CustomKitCommand extends DuelsCommand {
         }
         EditorService editors = plugin.getEditors();
         String action = args(ctx) < 1 ? "" : arg(ctx, 0).toLowerCase(Locale.ROOT);
+        // A kit being built when custom kits are disabled can still be saved or cancelled.
+        if (!plugin.getModes().customKitsEnabled() && !editors.isBuildingCustom(player)) {
+            msg(ctx, "editor.custom-disabled");
+            return;
+        }
         if (editors.isBuildingCustom(player) && !action.equals("save") && !action.equals("cancel")) {
             editors.reopen(player);
             return;

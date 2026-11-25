@@ -37,6 +37,7 @@ public final class Messages extends SimpleConfiguration {
 
         d("queue.joined", "{prefix}<gray>Joined the {ranked} queue for {mode}<gray>.");
         d("queue.left", "{prefix}<gray>You left the queue.");
+        d("queue.kit-disabled", "{prefix}<red>The {mode} <red>kit was disabled, so you left its queue.");
         d("queue.not-queued", "{prefix}<red>You are not in a queue.");
         d("queue.ranked-disabled", "{prefix}<red>{mode} <red>has no ranked queue.");
         d("queue.searching", "<gray>Searching for {mode} <gray>({ranked}) <dark_gray>|</dark_gray> <white>{time}</white>");
@@ -70,6 +71,7 @@ public final class Messages extends SimpleConfiguration {
         d("duel.preset-saved", "{prefix}<green>Saved these settings to preset <white>{preset}</white>.");
         d("duel.preset-deleted", "{prefix}<gray>Deleted preset <white>{preset}</white>.");
         d("duel.building-arena", "{prefix}<gray>Building a {mode} <gray>arena; the duel starts in a moment.");
+        d("duel.kit-disabled", "{prefix}<red>The {mode} <red>kit is disabled.");
         d("duel.no-arena", "{prefix}<red>There is no free arena for {mode}<red> right now.");
 
         d("match.found", "{prefix}<gray>Match found! <white>{player1}</white> <gray>vs</gray> <white>{player2}</white> <dark_gray>|</dark_gray> {mode} <dark_gray>|</dark_gray> <gray>Arena: <white>{arena}</white>");
@@ -142,6 +144,7 @@ public final class Messages extends SimpleConfiguration {
         d("customkit.imported", "{prefix}<green>Imported the kit into slot <white>{slot}</white><green>.");
         d("editor.custom-empty", "{prefix}<red>A custom kit needs at least one item.");
         d("editor.custom-deleted", "{prefix}<gray>Deleted custom kit <white>{name}</white><gray>.");
+        d("editor.custom-disabled", "{prefix}<red>Custom kits are disabled on this server.");
         d("editor.custom-limit", "{prefix}<red>All <white>{max}</white> of your custom kit slots are in use.");
         d("editor.custom-renamed", "{prefix}<gray>Renamed custom kit to <white>{name}</white><gray>.");
         d("editor.custom-unknown", "{prefix}<red>You have no custom kit in slot <white>{slot}</white>.");
@@ -177,6 +180,10 @@ public final class Messages extends SimpleConfiguration {
         d("admin.kit-set", "{prefix}<green>The {mode} <green>kit now uses your inventory.");
         d("admin.kit-reset", "{prefix}<yellow>The {mode} <yellow>kit is back to its default.");
         d("admin.kit-given", "{prefix}<gray>Gave you the {mode} <gray>kit.");
+        d("admin.kits-toggled", "{prefix}<green>The {mode} <green>kit is now <white>{state}</white><green>.");
+        d("admin.kits-already", "{prefix}<gray>The {mode} <gray>kit is already <white>{state}</white><gray>.");
+        d("admin.kits-unknown", "{prefix}<red>No kit named <white>{kit}</white><red>. Kits: <white>{kits}</white>");
+        d("admin.kits-list", "{prefix}<gray>Enabled: <green>{enabled}</green><newline><gray>Disabled: <red>{disabled}</red>");
         d("admin.stats-reset", "{prefix}<yellow>Reset the stats of <white>{player}</white><yellow>.");
         d("admin.match-ended", "{prefix}<yellow>Ended the match of <white>{player}</white><yellow>.");
         // Admin help is one key per subcommand, so each sender sees only the lines they may use.
@@ -194,6 +201,7 @@ public final class Messages extends SimpleConfiguration {
                 "<yellow>/duels admin arena enable|disable|delete|info|tp <arena></yellow>",
                 "<yellow>/duels admin arena list</yellow>"));
         d("admin.help-kit", "<yellow>/duels admin kit set|reset|give <kit></yellow> <gray>Manage preset kits (give adds to your inventory)");
+        d("admin.help-kits", "<yellow>/duels admin kits enable|disable <kit></yellow> <gray>Show or hide a kit everywhere (custom for custom kits); <yellow>list</yellow> shows each");
         d("admin.help-resetstats", "<yellow>/duels admin resetstats <player></yellow> <gray>Wipe a player's stats");
         d("admin.help-endmatch", "<yellow>/duels admin endmatch <player></yellow> <gray>Force end a match");
         d("admin.help-edit", "<yellow>/duels admin edit <arena></yellow> <gray>Edit an arena in place");
