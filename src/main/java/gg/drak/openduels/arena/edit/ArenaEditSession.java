@@ -30,9 +30,6 @@ public final class ArenaEditSession {
     public static final List<String> BED_POINTS = List.of("bed1", "bed2");
     public static final List<String> CHECKPOINTS = List.of("checkpoint1", "checkpoint2", "checkpoint3", "checkpoint4", "checkpoint5");
     public static final List<String> GOALS = List.of("goal1", "goal2");
-    /** The map types modes use, offered in the types menu. */
-    public static final List<String> MAP_TYPES = List.of(
-            "flat", "terrain", "vanilla", "sumo", "spleef", "bridge", "bedfight", "bedrush", "custom");
 
     private final UUID player;
     private final Arena arena;

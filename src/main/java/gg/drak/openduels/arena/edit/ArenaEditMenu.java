@@ -48,7 +48,7 @@ final class ArenaEditMenu extends Menu {
                 "",
                 "<white>Click to set spawns, beds and checkpoints"),
                 Click.of(() -> new ArenaPointsMenu(service, getPlayer()).open()));
-        set(13, Buttons.make(Material.MAP, Buttons.title("<yellow>", "Map Types"),
+        set(13, Buttons.make(Material.MAP, Buttons.title("<yellow>", "Arena Types"),
                 Buttons.line("<yellow>", "Hosts", session.getTypes().isEmpty() ? "Nothing" : String.join(", ", session.getTypes())),
                 "",
                 "<white>Click to choose which modes use this arena"),
