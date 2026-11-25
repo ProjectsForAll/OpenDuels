@@ -450,6 +450,8 @@ public class Match {
     /** Spectator mode while dead, so the player can watch without being touched. */
     private void showDead(Player player, boolean moveToView) {
         player.setGameMode(GameMode.SPECTATOR);
+        player.setAllowFlight(true);
+        player.setFlying(true);
         player.setFireTicks(0);
         player.setFallDistance(0F);
         if (moveToView) {

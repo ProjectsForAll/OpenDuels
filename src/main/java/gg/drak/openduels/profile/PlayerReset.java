@@ -30,8 +30,11 @@ public class PlayerReset {
         player.setLevel(0);
         player.setExp(0F);
         player.setGameMode(mode);
-        player.setAllowFlight(false);
-        player.setFlying(false);
+        // Bukkit lets flight be switched off even in spectator mode, where the player would then
+        // fall through the void; spectators and creative players always keep it.
+        boolean flies = mode == GameMode.SPECTATOR || mode == GameMode.CREATIVE;
+        player.setAllowFlight(flies);
+        player.setFlying(mode == GameMode.SPECTATOR);
         player.setGliding(false);
         player.setInvulnerable(false);
         player.setMaximumNoDamageTicks(20);
