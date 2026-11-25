@@ -51,8 +51,10 @@ loadout, rules and icon can be changed in `modes.yml`, and any kit can be replac
 with `/duels admin kit set <kit>` (your inventory becomes the kit).
 
 Players can rearrange any preset kit with the kit editor, and build custom kits of their
-own in an item browser: amounts, enchantments, potion durations, an icon, a name and match
-settings. Everyone gets three slots (`custom-kits.max-per-player`); the permission
+own: amounts, enchantments, potion durations, an icon, a name and match settings. The custom
+kit editor shows the whole kit (armour, off hand, inventory and hotbar) in one menu. Click
+an empty slot to pick an item from the browser, right click an item to enchant or change
+it, and shift click it or drop it on the trash can to delete it. Everyone gets three slots (`custom-kits.max-per-player`); the permission
 `openduels.customkit.slots.<n>` raises that to `n`, up to `custom-kits.slots` (6). Kits can be
 shared with a five-minute code (`/customkit share <slot>`, `/customkit import <code>`).
 

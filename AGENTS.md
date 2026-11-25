@@ -76,6 +76,10 @@ player's survival state is stashed before a match, spectating or editing and res
   editors) calls `StashService.stash` first and aborts if it returns false; anything that
   ends that activity calls `StashService.restore`. Stashes are never overwritten, are written
   before the player is touched, and are deleted only after a successful restore.
+- The custom kit editor keeps the kit being built in `EditSession` (storage, armour, off hand,
+  addressed by kit position) and the player's real inventory empty; `EditorService.capture`
+  sweeps anything found there back into the kit. Every editor sub-menu implements
+  `EditorScreen`, or moving to it counts as closing the editor (which saves and ends it).
 - Kit, palette and copied-inventory items must never reach survival. New ways for a fighter
   or editor to hand items on (containers, entities, commands) are blocked in `SurvivalGuard`.
 - Current-inventory modes take their loadouts from `Kit.of(...)` in `MatchService.start`,
