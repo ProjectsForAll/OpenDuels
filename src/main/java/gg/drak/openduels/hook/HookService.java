@@ -51,6 +51,9 @@ public final class HookService implements Listener {
         if (plugins.isPluginEnabled("GeneralPVP")) {
             add(new GeneralPvpHook(plugin, plugins.getPlugin("GeneralPVP")));
         }
+        if (plugins.isPluginEnabled("xMarriage")) {
+            add(new XMarriageHook(plugin, plugins.getPlugin("xMarriage")));
+        }
         if (plugins.isPluginEnabled("AxGraves")) {
             try {
                 hooks.add(new AxGravesHook(plugin, plugins.getPlugin("AxGraves")));

@@ -50,7 +50,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `SettingsPreset`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
-| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
@@ -140,5 +140,7 @@ player's survival state is stashed before a match, spectating or editing and res
   `suppress`, since `stash` skips `beforeStash` when a stash file exists), so they cover editors
   as well as fighters (GeneralPVP drops stacks over its caps every 5 ticks). `AxGravesHook`
   cancels AxGraves' `GravePreSpawnEvent` (registered by reflection through `registerEvent`) for
-  players not FREE/QUEUED and for deaths in the instance or edit world. OpenDonut
+  players not FREE/QUEUED and for deaths in the instance or edit world. `XMarriageHook` cancels
+  plugin-caused potion effects on fighters when xMarriage's classes are on the call stack
+  (`StackWalker`), since xMarriage has no API or events for its partner/family/pregnancy perks. OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).
