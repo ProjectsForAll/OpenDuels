@@ -1,7 +1,6 @@
 package gg.drak.openduels.arena.edit;
 
 import gg.drak.openduels.arena.Arena;
-import gg.drak.openduels.arena.ArenaSnapshot;
 import gg.drak.openduels.arena.Cuboid;
 import gg.drak.openduels.util.Locations;
 import java.util.ArrayList;
@@ -19,9 +18,8 @@ import org.bukkit.Location;
  * One admin editing one arena. Every change is made to a working copy held here and only
  * written to the arena on save, so leaving without saving leaves the arena exactly as it was.
  *
- * <p>The arena's snapshot is parked here for the whole session and the arena is marked in
- * use: matches never pick it, the arena commands refuse to change it, and a shutdown that
- * restores in-use arenas finds no snapshot to paste over the admin's unsaved building.
+ * <p>The arena is marked in use for the whole session, so the arena commands refuse to change
+ * it. Matches never run in it: they use copies built from its saved snapshot.
  */
 @Getter
 public final class ArenaEditSession {
@@ -50,9 +48,6 @@ public final class ArenaEditSession {
     @Setter
     private Integer buildLimit;
 
-    /** The arena's snapshot, held aside until the session ends. */
-    @Setter
-    private ArenaSnapshot parked;
     /** Changes not yet saved to the arena. */
     @Setter
     private boolean dirty;

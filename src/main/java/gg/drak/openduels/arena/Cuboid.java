@@ -62,6 +62,11 @@ public final class Cuboid {
         return new Cuboid(world, minX + dx, minY, minZ + dz, maxX + dx, maxY, maxZ + dz);
     }
 
+    /** This box in {@code target}, moved {@code dx}/{@code dz} blocks. */
+    public Cuboid moved(String target, int dx, int dz) {
+        return new Cuboid(target, minX + dx, minY, minZ + dz, maxX + dx, maxY, maxZ + dz);
+    }
+
     public Location centre(World resolved) {
         return new Location(resolved, (minX + maxX + 1) / 2.0, (minY + maxY + 1) / 2.0, (minZ + maxZ + 1) / 2.0);
     }

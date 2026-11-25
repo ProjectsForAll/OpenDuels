@@ -61,6 +61,7 @@ public final class Messages extends SimpleConfiguration {
         d("duel.sender-empty-inventory", "{prefix}<red><white>{player}</white><red>'s inventory is empty now, so the duel cannot start.");
         d("duel.rounds", "{prefix}<gray>Best of <white>{rounds}</white> <gray>rounds.");
         d("duel.bad-rounds", "{prefix}<red>Rounds must be a number from 1 to {max}.");
+        d("duel.building-arena", "{prefix}<gray>Building a {mode} <gray>arena; the duel starts in a moment.");
         d("duel.no-arena", "{prefix}<red>There is no free arena for {mode}<red> right now.");
 
         d("match.found", "{prefix}<gray>Match found! <white>{player1}</white> <gray>vs</gray> <white>{player2}</white> <dark_gray>|</dark_gray> {mode} <dark_gray>|</dark_gray> <gray>Arena: <white>{arena}</white>");

@@ -45,7 +45,7 @@ final class ArenaRegionsMenu extends Menu {
             }
         })));
         region(12, Material.GRASS_BLOCK, "<aqua>", "Arena Region", ARENA, session.getRegion(), false,
-                "Blocks inside are snapshotted on save and restored after every match");
+                "Blocks inside are snapshotted on save and copied for every match");
         region(14, Material.RED_WOOL, "<red>", "Goal 1", "goal1", session.namedRegion("goal1"), true,
                 "Bridge: side 1 scores by jumping in");
         region(15, Material.BLUE_WOOL, "<blue>", "Goal 2", "goal2", session.namedRegion("goal2"), true,

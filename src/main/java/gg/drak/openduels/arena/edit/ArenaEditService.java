@@ -30,8 +30,9 @@ import org.bukkit.inventory.ItemStack;
  *
  * <p>Changes are made to an {@link ArenaEditSession} and only reach the arena on save, which
  * works like {@code /od arena save}: the settings are written and the region's blocks are
- * snapshotted. While the session lasts the arena is marked in use, so matches never pick it
- * and the arena commands refuse to change it.
+ * snapshotted. Matches are played in copies built from the saved snapshot, never in the
+ * arena itself, so editing never disturbs a running match; while the session lasts the arena
+ * is marked in use and the arena commands refuse to change it. Each save replaces the copies.
  *
  * <p>Wand selections are kept per player, in or out of edit mode, and are only applied to an
  * arena from the editor's regions menu.
@@ -113,8 +114,6 @@ public final class ArenaEditService {
             // A never-saved arena is enabled by its first complete save, like /od arena save.
             session.setEnabled(true);
         }
-        session.setParked(arena.getSnapshot());
-        arena.setSnapshot(null);
         arena.setInUse(true);
         sessions.put(player.getUniqueId(), session);
 
@@ -125,8 +124,6 @@ public final class ArenaEditService {
         if (target != null) {
             player.teleport(target);
         }
-        // PlayerReset turns flight off after setting the game mode; editors fly like any creative player.
-        player.setAllowFlight(true);
         player.setFlying(true);
         messages().send(player, "arena-edit.entered", "arena", arena.getName());
         return true;
@@ -134,8 +131,7 @@ public final class ArenaEditService {
 
     /**
      * Leaves edit mode without saving and gives back the player's survival state. Blocks they
-     * changed stay in the world; the arena's last saved snapshot puts them back after its next
-     * match.
+     * changed stay in the world; matches keep using copies of the last saved snapshot.
      */
     public void exit(Player player) {
         ArenaEditSession session = sessions.get(player.getUniqueId());
@@ -229,16 +225,12 @@ public final class ArenaEditService {
     }
 
     /**
-     * Drops the session: the working copy is discarded and the arena gets its snapshot back and
-     * is free again. An arena created for the session and never saved is removed; returns
+     * Drops the session: the working copy is discarded and the arena is free again. An arena created for the session and never saved is removed; returns
      * whether it was.
      */
     private boolean release(ArenaEditSession session) {
         sessions.remove(session.getPlayer());
         Arena arena = session.getArena();
-        if (arena.getSnapshot() == null) {
-            arena.setSnapshot(session.getParked());
-        }
         arena.setInUse(false);
         if (session.isCreated() && plugin.getArenas().get(arena.getName()) == arena) {
             try {
@@ -346,9 +338,6 @@ public final class ArenaEditService {
                 messages().send(player, "arena-edit.saved", "arena", arena.getName(), "blocks", size, "state", state);
             }
         }));
-        // The capture is synchronous; the new snapshot stays parked while editing goes on.
-        session.setParked(arena.getSnapshot());
-        arena.setSnapshot(null);
         if (thenExit) {
             exit(player);
         }

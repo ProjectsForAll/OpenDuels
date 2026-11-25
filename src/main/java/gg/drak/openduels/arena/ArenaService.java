@@ -14,7 +14,6 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.block.Block;
@@ -30,7 +29,9 @@ import org.bukkit.entity.Player;
 
 /**
  * Arena definitions ({@code arenas.yml}) and their block snapshots ({@code arenas/<name>.snapshot}).
- * An arena hosts one match at a time and is only handed out again once its blocks are restored.
+ * Saved arenas are templates: matches are played in copies built from them at runtime by
+ * {@link ArenaInstances}. A copy hosts one match at a time and is only handed out again once
+ * its blocks are restored.
  */
 public final class ArenaService {
     /** Entities with this scoreboard tag survive the post-match cleanup. */
@@ -41,13 +42,24 @@ public final class ArenaService {
     private final File snapshots;
     private final Map<String, Arena> arenas = new ConcurrentHashMap<>();
     private final ArenaDrops drops;
+    private final ArenaInstances instances;
 
     public ArenaService(OpenDuels plugin) {
         this.plugin = plugin;
         this.file = new File(plugin.getDataFolder(), "arenas.yml");
         this.snapshots = new File(plugin.getDataFolder(), "arenas");
         this.drops = new ArenaDrops(plugin);
+        this.instances = new ArenaInstances(plugin, this);
         load();
+    }
+
+    /** Creates the instance world and builds the spare copies. Main thread, once worlds are loaded. */
+    public void startInstances() {
+        instances.start();
+    }
+
+    public ArenaInstances instances() {
+        return instances;
     }
 
     // ---- persistence --------------------------------------------------------------------
@@ -132,6 +144,8 @@ public final class ArenaService {
         } catch (IOException exception) {
             plugin.logSevere("Could not save arenas.yml", exception);
         }
+        // Any arena may have changed; copies built from an older version are replaced.
+        instances.refresh();
     }
 
     private File snapshotFile(String name) {
@@ -140,8 +154,23 @@ public final class ArenaService {
 
     // ---- lookup -------------------------------------------------------------------------
 
+    /** The saved arena named {@code name}, or null. Match copies are not included. */
     public Arena get(String name) {
         return name == null ? null : arenas.get(name.toLowerCase(Locale.ROOT));
+    }
+
+    /** The saved arena or match copy named {@code name}, or null. */
+    public Arena getAny(String name) {
+        Arena saved = get(name);
+        if (saved != null || name == null) {
+            return saved;
+        }
+        for (Arena instance : instances.all()) {
+            if (instance.getName().equalsIgnoreCase(name)) {
+                return instance;
+            }
+        }
+        return null;
     }
 
     public Collection<Arena> all() {
@@ -157,9 +186,9 @@ public final class ArenaService {
         return out;
     }
 
-    /** The in-use arena whose region holds {@code location}, or null. */
+    /** The match copy in use whose region holds {@code location}, or null. */
     public Arena activeAt(Location location) {
-        for (Arena arena : arenas.values()) {
+        for (Arena arena : instances.all()) {
             if (arena.isInUse() && arena.getRegion() != null && arena.getRegion().contains(location)) {
                 return arena;
             }
@@ -167,8 +196,13 @@ public final class ArenaService {
         return null;
     }
 
-    /** The arena whose region holds {@code location}, in use or not, or null. */
+    /** The saved arena or match copy whose region holds {@code location}, in use or not, or null. */
     public Arena arenaAt(Location location) {
+        for (Arena arena : instances.all()) {
+            if (arena.getRegion() != null && arena.getRegion().contains(location)) {
+                return arena;
+            }
+        }
         for (Arena arena : arenas.values()) {
             if (arena.getRegion() != null && arena.getRegion().contains(location)) {
                 return arena;
@@ -177,9 +211,10 @@ public final class ArenaService {
         return null;
     }
 
+    /** Whether a saved arena can host {@code mode}, so copies can be built for it. */
     public boolean hasArenaFor(Mode mode) {
         for (Arena arena : arenas.values()) {
-            if (arena.isEnabled() && arena.supports(mode)) {
+            if (instances.eligible(arena, mode)) {
                 return true;
             }
         }
@@ -228,6 +263,7 @@ public final class ArenaService {
         }
         ArenaSnapshot snapshot = ArenaSnapshot.capture(world, arena.getRegion());
         arena.setSnapshot(snapshot);
+        instances.refresh();
         File target = snapshotFile(arena.getName());
         return CompletableFuture.supplyAsync(() -> {
             try {
@@ -283,26 +319,25 @@ public final class ArenaService {
 
     // ---- matches ------------------------------------------------------------------------
 
-    /** Reserves a random free arena that can host {@code mode}, or returns null. */
+    /**
+     * Reserves a random idle match copy that can host {@code mode}, or returns null. With none
+     * idle, a copy is queued for building; {@link ArenaInstances#await} runs code once it is ready.
+     */
     public Arena reserve(Mode mode) {
-        List<Arena> free = new ArrayList<>();
-        for (Arena arena : arenas.values()) {
-            if (arena.available() && arena.supports(mode)) {
-                free.add(arena);
-            }
+        Arena chosen = instances.take(mode);
+        if (chosen != null) {
+            drops.begin(chosen);
         }
-        if (free.isEmpty()) {
-            return null;
-        }
-        Arena chosen = free.get(ThreadLocalRandom.current().nextInt(free.size()));
-        chosen.setInUse(true);
-        drops.begin(chosen);
         return chosen;
     }
 
-    /** Clears the arena of match leftovers and restores its blocks; it is free again once done. */
+    /** Clears a match copy of leftovers and restores its blocks; it is free again once done. */
     public void release(Arena arena) {
-        reset(arena, () -> arena.setInUse(false));
+        if (arena.isInstance()) {
+            instances.release(arena);
+        } else {
+            reset(arena, () -> arena.setInUse(false));
+        }
     }
 
     /** Removes dropped items, projectiles, crystals and the like, then restores every changed block. */
@@ -323,21 +358,17 @@ public final class ArenaService {
                 });
     }
 
-    /** Restores every arena still dirty from a match, synchronously. Used on plugin shutdown. */
-    public void restoreAllNow() {
-        for (Arena arena : arenas.values()) {
-            if (!arena.isInUse() && !arena.isRestoring()) {
-                continue;
-            }
-            World world = arena.world();
-            if (world != null && arena.getSnapshot() != null && arena.getRegion() != null) {
-                clearEntities(arena);
-                Cuboid region = arena.getRegion();
-                arena.getSnapshot().pasteNow(world, region.minX(), region.minY(), region.minZ());
-            }
+    /**
+     * Frees every match copy and unloads the instance world. Copies are not restored: the
+     * world is wiped on the next start. For plugin shutdown, once players have left it.
+     */
+    public void shutdown() {
+        for (Arena arena : instances.all()) {
+            drops.clear(arena);
             arena.setInUse(false);
             arena.setRestoring(false);
         }
+        instances.shutdown();
     }
 
     /** Tags items dropped during matches; registered as a listener by the plugin. */

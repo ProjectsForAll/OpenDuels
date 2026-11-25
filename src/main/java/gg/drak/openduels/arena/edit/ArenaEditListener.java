@@ -483,9 +483,8 @@ final class ArenaEditListener implements Listener {
     }
 
     /**
-     * Restores editors and releases their arenas when OpenDuels is disabled. Arenas are safe
-     * whichever runs first, this or the shutdown that restores in-use arenas, because an edited
-     * arena's snapshot is parked in its session.
+     * Restores editors and releases their arenas when OpenDuels is disabled. The shutdown that
+     * resets dirty arenas only touches match copies, never an arena being edited.
      */
     @EventHandler(priority = EventPriority.MONITOR)
     public void onDisable(PluginDisableEvent event) {

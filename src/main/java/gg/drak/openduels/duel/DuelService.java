@@ -145,6 +145,22 @@ public final class DuelService {
             plugin.getMessages().send(target, "general.unknown-player", "player", request.senderName());
             return;
         }
+        begin(request, sender, target, true);
+    }
+
+    /**
+     * Starts an accepted duel. With no arena copy free yet and {@code wait} set, both players
+     * are told one is being built and the duel starts once it is ready, if both are still free.
+     */
+    private void begin(Request request, Player sender, Player target, boolean wait) {
+        if (!sender.isOnline() || !target.isOnline()) {
+            Player online = sender.isOnline() ? sender : target.isOnline() ? target : null;
+            if (online != null) {
+                plugin.getMessages().send(online, "general.unknown-player", "player",
+                        online == sender ? target.getName() : request.senderName());
+            }
+            return;
+        }
         if (!free(target)) {
             plugin.getMessages().send(target, "general.must-be-free");
             return;
@@ -160,11 +176,22 @@ public final class DuelService {
         }
         // The challenger goes first, so their inventory is the one copied in CURRENT_INV_SAME.
         Match match = plugin.getMatches().start(request.mode(), sender, target, false, request.rounds());
-        if (match == null) {
-            Object modeName = Text.raw(request.mode().getDisplayName());
-            plugin.getMessages().send(target, "duel.no-arena", "mode", modeName);
-            plugin.getMessages().send(sender, "duel.no-arena", "mode", modeName);
+        if (match != null) {
+            return;
         }
+        Object modeName = Text.raw(request.mode().getDisplayName());
+        if (wait && plugin.getArenas().instances().await(request.mode(),
+                () -> begin(request, sender, target, false),
+                () -> {
+                    plugin.getMessages().send(target, "duel.no-arena", "mode", modeName);
+                    plugin.getMessages().send(sender, "duel.no-arena", "mode", modeName);
+                })) {
+            plugin.getMessages().send(target, "duel.building-arena", "mode", modeName);
+            plugin.getMessages().send(sender, "duel.building-arena", "mode", modeName);
+            return;
+        }
+        plugin.getMessages().send(target, "duel.no-arena", "mode", modeName);
+        plugin.getMessages().send(sender, "duel.no-arena", "mode", modeName);
     }
 
     public void deny(Player target, String senderName) {

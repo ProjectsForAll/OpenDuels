@@ -79,6 +79,7 @@ public final class OpenDuels extends BetterPlugin {
         queues = new QueueService(this);
         duels = new DuelService(this);
         arenaEditor = new ArenaEditService(this);
+        arenas.startInstances();
         registerFactory("golden-head", () -> GoldenHead.create(1));
 
         registerListener(profiles);
@@ -138,6 +139,9 @@ public final class OpenDuels extends BetterPlugin {
         if (stashes != null) {
             // Before the server saves and kicks players, so nobody keeps duel items.
             stashes.restoreAll(getServer().getOnlinePlayers());
+        }
+        if (arenas != null) {
+            arenas.shutdown();
         }
         if (data != null) {
             data.shutdown();

@@ -117,7 +117,7 @@ final class ArenaEditMenu extends Menu {
         List<String> lore = new ArrayList<>();
         lore.add(Buttons.line("<aqua>", "Region", describe(session.getRegion())));
         lore.add(Buttons.line("<aqua>", "Types", session.getTypes().isEmpty() ? "None" : String.join(", ", session.getTypes())));
-        lore.add(Buttons.line("<aqua>", "Saved snapshot", session.getParked() == null ? "None" : "Yes"));
+        lore.add(Buttons.line("<aqua>", "Saved snapshot", session.getArena().getSnapshot() == null ? "None" : "Yes"));
         lore.add(Buttons.line("<aqua>", "Unsaved changes", session.isDirty() ? "Yes" : "No"));
         boolean ready = true;
         for (String type : session.getTypes()) {

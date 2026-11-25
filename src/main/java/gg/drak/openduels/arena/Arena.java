@@ -52,6 +52,10 @@ public final class Arena {
 
     // Runtime state, never saved.
     private transient ArenaSnapshot snapshot;
+    /** The saved arena this one is a match copy of, or null for a saved arena. */
+    private transient Arena template;
+    /** {@link ArenaInstances#signature} of the template when this copy was built. */
+    private transient String builtFrom;
     private transient boolean inUse;
     private transient boolean restoring;
 
@@ -209,6 +213,11 @@ public final class Arena {
         if (!points.containsKey(key)) {
             missing.add(key);
         }
+    }
+
+    /** Whether this is a match copy built in the instance world rather than a saved arena. */
+    public boolean isInstance() {
+        return template != null;
     }
 
     /** Ready to be picked for a match right now. */

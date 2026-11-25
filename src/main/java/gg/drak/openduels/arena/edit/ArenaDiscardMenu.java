@@ -26,7 +26,7 @@ final class ArenaDiscardMenu extends Menu {
                 "<gray>until the arena is next restored",
                 "",
                 "<white>Click to exit"), Click.of(() -> closeThen(() -> service.discard(getPlayer(), false))));
-        boolean canRestore = session.getParked() != null;
+        boolean canRestore = session.getArena().getSnapshot() != null;
         set(15, Buttons.make(canRestore ? Material.TNT : Material.GRAY_DYE, Buttons.title("<red>", "Exit, Restore Blocks"),
                 "<white>Discards unsaved settings and puts",
                 "<white>the region back to its last save",

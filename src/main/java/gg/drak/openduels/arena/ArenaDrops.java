@@ -81,7 +81,7 @@ public final class ArenaDrops implements Listener {
             return false;
         }
         String arenaKey = arenaOf(item);
-        Arena arena = plugin.getArenas().get(arenaKey);
+        Arena arena = plugin.getArenas().getAny(arenaKey);
         String token = tokens.get(arenaKey);
         return arena == null || !arena.isInUse() || token == null || !value.equals(arenaKey + "/" + token);
     }

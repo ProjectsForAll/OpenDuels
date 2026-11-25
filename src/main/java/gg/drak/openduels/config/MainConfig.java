@@ -34,6 +34,10 @@ public final class MainConfig extends SimpleConfiguration {
         endDelaySeconds();
         roundDelaySeconds();
         restoreBlocksPerTick();
+        instanceWorld();
+        spareInstances();
+        maxInstances();
+        instanceGap();
         defaultElo();
         kFactor();
         eloRangeStart();
@@ -125,6 +129,28 @@ public final class MainConfig extends SimpleConfiguration {
     /** Arena blocks compared (and restored where changed) per tick after a match. */
     public int restoreBlocksPerTick() {
         return getOrSetDefault("match.restore-blocks-per-tick", 40000);
+    }
+
+    // ---- arena instances ----------------------------------------------------------------
+
+    /** The void world match copies of arenas are built in. Wiped of blocks on every start. */
+    public String instanceWorld() {
+        return getOrSetDefault("arenas.instance-world", "openduels_arenas");
+    }
+
+    /** Idle copies kept built for each enabled arena, so matches can start at once. */
+    public int spareInstances() {
+        return Math.max(0, getOrSetDefault("arenas.spare-instances", 1));
+    }
+
+    /** The most copies of all arenas that may exist at once. */
+    public int maxInstances() {
+        return Math.max(1, getOrSetDefault("arenas.max-instances", 64));
+    }
+
+    /** Empty blocks along X between two copies. */
+    public int instanceGap() {
+        return Math.max(16, getOrSetDefault("arenas.instance-gap", 128));
     }
 
     // ---- ranked -------------------------------------------------------------------------

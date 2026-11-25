@@ -173,4 +173,35 @@ public final class ArenaSnapshot {
         }, 1L, 1L);
         return task[0];
     }
+
+    /**
+     * Sets every block of {@code region} that is not already {@code data}, {@code perTick}
+     * blocks per tick. Runs {@code done} on the main thread when finished.
+     */
+    public static MyScheduledTask fill(World world, Cuboid region, BlockData data, int perTick, Runnable done) {
+        int budget = Math.max(1000, perTick);
+        int sx = region.sizeX();
+        int sz = region.sizeZ();
+        long total = region.volume();
+        long[] cursor = {0};
+        MyScheduledTask[] task = new MyScheduledTask[1];
+        task[0] = Tasks.timer(() -> {
+            long end = Math.min(total, cursor[0] + budget);
+            for (long i = cursor[0]; i < end; i++) {
+                int x = (int) (i % sx);
+                int z = (int) ((i / sx) % sz);
+                int y = (int) (i / ((long) sx * sz));
+                Block block = world.getBlockAt(region.minX() + x, region.minY() + y, region.minZ() + z);
+                if (!block.getBlockData().equals(data)) {
+                    block.setBlockData(data, false);
+                }
+            }
+            cursor[0] = end;
+            if (end >= total) {
+                Tasks.cancel(task[0]);
+                done.run();
+            }
+        }, 1L, 1L);
+        return task[0];
+    }
 }

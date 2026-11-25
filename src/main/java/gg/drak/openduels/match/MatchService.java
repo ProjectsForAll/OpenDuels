@@ -129,7 +129,7 @@ public final class MatchService {
         return count;
     }
 
-    /** Ends every match without results and restores the arenas at once. For plugin shutdown. */
+    /** Ends every match without results. For plugin shutdown; the arena copies are dropped with their world. */
     public void stopAll() {
         for (Match match : new ArrayList<>(matches)) {
             try {
@@ -139,6 +139,5 @@ public final class MatchService {
             }
         }
         matches.clear();
-        plugin.getArenas().restoreAllNow();
     }
 }
