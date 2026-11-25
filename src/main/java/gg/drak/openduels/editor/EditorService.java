@@ -43,13 +43,14 @@ import org.bukkit.inventory.PlayerInventory;
  * <p>The layout editor gives a preset kit to rearrange in the player's inventory; saving
  * records only the arrangement.
  *
- * <p>The custom kit editor works like PeakPVP Practice's: a chest menu browses every item by
- * category while the player's own inventory below it holds the kit's 36 storage slots.
- * Armour, off hand, name, icon and match rules are edited in the menu. Closing the editor,
- * Save &amp; Exit, Back or leaving the server saves the kit; Discard throws the changes away.
+ * <p>The custom kit editor works like PeakPVP Practice's: the whole kit (armour, off hand and
+ * all 36 storage slots) is laid out in one chest menu, kept in the {@link EditSession}, with
+ * items added from a category browser. Closing the editor, Save &amp; Exit, Back or leaving
+ * the server saves the kit; Discard throws the changes away.
  *
- * <p>Both editors work in the player's real inventory: their survival state is stashed first
- * and given back when they leave. While editing they cannot use, place or pick up anything
+ * <p>Both editors stash the player's survival state first and give it back when they leave.
+ * The layout editor works in the player's real inventory; the custom kit editor keeps it
+ * empty. While editing players cannot use, place or pick up anything
  * ({@link gg.drak.openduels.profile.SurvivalGuard} covers containers, entities and commands).
  */
 public final class EditorService implements Listener {
@@ -166,14 +167,6 @@ public final class EditorService implements Listener {
         profile.setState(ProfileState.EDITING);
         profile.setEdit(session);
         PlayerReset.reset(player, GameMode.ADVENTURE);
-        if (existing != null) {
-            ItemStack[] storage = new ItemStack[Kit.STORAGE];
-            for (int i = 0; i < Kit.STORAGE; i++) {
-                ItemStack item = existing.getKit().slot(i);
-                storage[i] = item == null ? null : item.clone();
-            }
-            player.getInventory().setStorageContents(storage);
-        }
         plugin.getMessages().send(player, "editor.custom-started", "name", session.getName());
         CustomKitEditorMenu menu = new CustomKitEditorMenu(player);
         session.setEditor(menu);
@@ -187,7 +180,7 @@ public final class EditorService implements Listener {
             return;
         }
         session.setPrompt(null);
-        collectStrays(player);
+        collectStrays(player, session);
         CustomKitEditorMenu menu = session.getEditor() instanceof CustomKitEditorMenu
                 ? (CustomKitEditorMenu) session.getEditor() : new CustomKitEditorMenu(player);
         session.setEditor(menu);
@@ -195,40 +188,63 @@ public final class EditorService implements Listener {
     }
 
     /**
-     * Items the player moved into their real armour or off hand slots, or left on the cursor,
-     * while no editor screen was open go back into the kit's storage.
+     * Returns the item on the player's cursor to the kit position it was picked up from, or
+     * the first free storage slot when that position has been filled since.
      */
-    private void collectStrays(Player player) {
-        PlayerInventory inventory = player.getInventory();
-        ItemStack[] storage = inventory.getStorageContents();
-        ItemStack[] armor = inventory.getArmorContents();
-        boolean changed = false;
-        for (ItemStack piece : armor) {
-            if (!KitItems.empty(piece)) {
-                KitItems.add(storage, piece);
-                changed = true;
-            }
+    public void returnCursor(Player player, EditSession session) {
+        ItemStack cursor = player.getItemOnCursor();
+        int from = session.getHeldFrom();
+        session.setHeldFrom(EditSession.NONE);
+        if (KitItems.empty(cursor)) {
+            return;
         }
-        if (!KitItems.empty(inventory.getItemInOffHand())) {
-            KitItems.add(storage, inventory.getItemInOffHand());
-            changed = true;
-        }
-        if (!KitItems.empty(player.getItemOnCursor())) {
-            KitItems.add(storage, player.getItemOnCursor());
-            player.setItemOnCursor(null);
-            changed = true;
-        }
-        if (changed) {
-            inventory.setArmorContents(new ItemStack[4]);
-            inventory.setItemInOffHand(null);
-            inventory.setStorageContents(storage);
+        player.setItemOnCursor(null);
+        if (from != EditSession.NONE && KitItems.empty(session.get(from))) {
+            session.put(from, cursor.clone());
+        } else if (!KitItems.add(session.getStorage(), cursor)) {
+            plugin.getMessages().send(player, "editor.inventory-full");
         }
     }
 
-    /** The kit as edited so far: the real storage slots plus the session's armour and off hand. */
+    /**
+     * The custom kit lives in the session and the player's real inventory stays empty, so
+     * anything found there (or on the cursor) goes back into the kit. Closing the editor
+     * while holding an item moves it into the real inventory, so a lone stray there is the
+     * held item and returns to the position it was picked up from.
+     */
+    private void collectStrays(Player player, EditSession session) {
+        PlayerInventory inventory = player.getInventory();
+        if (KitItems.empty(player.getItemOnCursor())) {
+            ItemStack lone = null;
+            int count = 0;
+            for (ItemStack item : inventory.getContents()) {
+                if (!KitItems.empty(item)) {
+                    lone = item;
+                    count++;
+                }
+            }
+            if (count == 1) {
+                inventory.clear();
+                player.setItemOnCursor(lone);
+            }
+        }
+        returnCursor(player, session);
+        boolean full = false;
+        for (ItemStack item : inventory.getContents()) {
+            if (!KitItems.empty(item) && !KitItems.add(session.getStorage(), item)) {
+                full = true;
+            }
+        }
+        inventory.clear();
+        if (full) {
+            plugin.getMessages().send(player, "editor.inventory-full");
+        }
+    }
+
+    /** The kit as edited so far. */
     public Kit capture(Player player, EditSession session) {
-        collectStrays(player);
-        return new Kit(player.getInventory().getStorageContents(), session.getArmor(), session.getOffhand());
+        collectStrays(player, session);
+        return new Kit(session.getStorage(), session.getArmor(), session.getOffhand());
     }
 
     /**
@@ -271,13 +287,12 @@ public final class EditorService implements Listener {
             return;
         }
         Kit kit = mode.kit();
-        ItemStack[] storage = new ItemStack[Kit.STORAGE];
+        player.setItemOnCursor(null);
+        session.clearItems();
         for (int i = 0; i < Kit.STORAGE; i++) {
             ItemStack item = kit.slot(i);
-            storage[i] = item == null ? null : item.clone();
+            session.getStorage()[i] = item == null ? null : item.clone();
         }
-        player.setItemOnCursor(null);
-        player.getInventory().setStorageContents(storage);
         ItemStack[] pieces = kit.getArmor();
         for (int i = 0; i < 4; i++) {
             session.getArmor()[i] = pieces[i] == null ? null : pieces[i].clone();

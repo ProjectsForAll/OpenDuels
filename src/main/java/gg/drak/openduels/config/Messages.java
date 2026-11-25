@@ -111,14 +111,14 @@ public final class Messages extends SimpleConfiguration {
         d("editor.layout-invalid", "{prefix}<red>Your inventory no longer matches the kit. Move items around without removing any.");
         d("editor.cancelled", "{prefix}<gray>Left the editor without saving.");
         d("editor.not-editing", "{prefix}<red>You are not editing a kit.");
-        d("editor.custom-started", "{prefix}<gray>Editing custom kit <white>{name}</white><gray>. Your inventory is the kit; "
-                + "closing the editor saves it.");
+        d("editor.custom-started", "{prefix}<gray>Editing custom kit <white>{name}</white><gray>. Click a slot to add items, "
+                + "right click one to enchant or change it; closing the editor saves it.");
         d("editor.custom-saved", "{prefix}<green>Saved custom kit <white>{name}</white><green>.");
         d("editor.custom-discarded", "{prefix}<yellow>Discarded your changes.");
         d("editor.custom-locked", "{prefix}<red>You have not unlocked custom kit slot <white>{slot}</white>.");
         d("editor.prompt-rename", "{prefix}<yellow>Type a new name for this kit in chat, or <white>cancel</white> to keep it.");
         d("editor.prompt-cancelled", "{prefix}<gray>Cancelled.");
-        d("editor.inventory-full", "{prefix}<red>Your kit inventory is full.");
+        d("editor.inventory-full", "{prefix}<red>Your kit is full. Throw something in the trash can first.");
         d("editor.wrong-armor-slot", "{prefix}<red>That item does not go in the <white>{slot}</white> slot.");
         d("editor.icon-needs-items", "{prefix}<red>Add items to your kit first, then pick an icon.");
         d("editor.template-loaded", "{prefix}<green>Loaded {mode} <green>as a template.");
@@ -135,7 +135,6 @@ public final class Messages extends SimpleConfiguration {
         d("editor.custom-renamed", "{prefix}<gray>Renamed custom kit to <white>{name}</white><gray>.");
         d("editor.custom-unknown", "{prefix}<red>You have no custom kit in slot <white>{slot}</white>.");
         d("editor.custom-name-invalid", "{prefix}<red>Kit names are 1 to 24 letters, numbers, spaces, dashes or underscores.");
-        d("editor.drop-to-remove", "<gray>Drop an item to remove it from the kit");
 
         d("stats.header", "<dark_gray><strikethrough>          </strikethrough></dark_gray> <gold><bold>{player}</bold></gold> <dark_gray><strikethrough>          </strikethrough></dark_gray>");
         d("stats.line", "{mode}<dark_gray>:</dark_gray> <green>{wins}W</green> <red>{losses}L</red> <gray>|</gray> <white>{kills}K {deaths}D</white> <gray>|</gray> <gold>{elo} ELO</gold> <gray>|</gray> <yellow>streak {streak}</yellow>");
