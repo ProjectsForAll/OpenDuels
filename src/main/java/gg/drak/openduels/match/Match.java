@@ -210,7 +210,7 @@ public class Match {
                         "elo1", elo(0), "elo2", elo(1), "mode", modeName());
             } else {
                 messages().send(player, "match.found", "player1", names[0], "player2", names[1],
-                        "mode", modeName(), "arena", arena.getName());
+                        "mode", modeName(), "arena", arena.displayName());
             }
         }
         ticker = Tasks.timer(this::second, 20L, 20L);

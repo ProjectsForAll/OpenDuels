@@ -215,6 +215,11 @@ public final class Arena {
         }
     }
 
+    /** The name players see: a copy shows its template's name. */
+    public String displayName() {
+        return template != null ? template.getName() : name;
+    }
+
     /** Whether this is a match copy built in the instance world rather than a saved arena. */
     public boolean isInstance() {
         return template != null;

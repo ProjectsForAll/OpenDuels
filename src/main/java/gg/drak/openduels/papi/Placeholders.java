@@ -82,7 +82,7 @@ public final class Placeholders {
                 return match == null ? "" : Text.strip(match.getMode().getDisplayName());
             }
             case "match_arena": {
-                return match == null ? "" : match.getArena().getName();
+                return match == null ? "" : match.getArena().displayName();
             }
             default:
                 break;

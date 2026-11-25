@@ -117,7 +117,11 @@ public final class ArenaInstances {
         if (main != null && main != target) {
             target.setDifficulty(main.getDifficulty());
             for (GameRule<?> rule : Registry.GAME_RULE) {
-                copy(main, target, rule);
+                try {
+                    copy(main, target, rule);
+                } catch (RuntimeException ignored) {
+                    // A rule this world cannot take (a disabled feature) keeps its default.
+                }
             }
         }
         target.setAutoSave(false);
@@ -372,17 +376,38 @@ public final class ArenaInstances {
         return true;
     }
 
-    /** Tells waiters that {@code instance} is idle; the first one it suits gets the chance to take it. */
-    private void idle(Arena instance) {
+    /**
+     * Tells waiters that {@code instance} is idle; the first one it suits gets the chance to
+     * take it. Returns whether one did.
+     */
+    private boolean idle(Arena instance) {
         Iterator<Waiter> iterator = waiters.iterator();
         while (iterator.hasNext()) {
             Waiter waiter = iterator.next();
             if (instance.supports(waiter.mode)) {
                 iterator.remove();
-                waiter.ready.run();
-                return;
+                try {
+                    waiter.ready.run();
+                } catch (RuntimeException exception) {
+                    plugin.logSevere("Could not start a match waiting for arena " + instance.displayName(), exception);
+                }
+                if (instance.isInUse()) {
+                    return true;
+                }
             }
         }
+        return false;
+    }
+
+    /** Idle, current copies of {@code template}. */
+    private int spares(Arena template) {
+        int count = 0;
+        for (Arena instance : instances) {
+            if (instance.getTemplate() == template && instance.available() && current(instance)) {
+                count++;
+            }
+        }
+        return count;
     }
 
     /**
@@ -402,7 +427,13 @@ public final class ArenaInstances {
         }
         service.reset(instance, () -> {
             instance.setInUse(false);
-            idle(instance);
+            if (idle(instance)) {
+                return;
+            }
+            // Spares were built while this copy was busy; extra ones give their space back.
+            if (spares(instance.getTemplate()) > plugin.getMainConfig().spareInstances()) {
+                tearDown(instance);
+            }
         });
     }
 
@@ -422,12 +453,14 @@ public final class ArenaInstances {
             instance.getSnapshot().paste(world, region.minX(), region.minY(), region.minZ(),
                     plugin.getMainConfig().restoreBlocksPerTick(), () -> {
                         instance.setRestoring(false);
-                        if (!current(instance)) {
-                            tearDown(instance);
-                        } else {
-                            idle(instance);
-                        }
+                        boolean fresh = current(instance);
+                        // The queue moves on first, so a failing waiter cannot stall later builds.
                         next.run();
+                        if (fresh) {
+                            idle(instance);
+                        } else {
+                            tearDown(instance);
+                        }
                     });
         };
         if (urgent) {
