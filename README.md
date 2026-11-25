@@ -60,7 +60,17 @@ shared with a five-minute code (`/customkit share <slot>`, `/customkit import <c
 
 ## Setting up arenas
 
-Each arena is a region whose blocks are saved and restored after every match.
+Each arena is a region whose blocks are saved as a template. Matches never run in the arena
+you built: OpenDuels pastes copies of it at runtime into a void world of its own
+(`arenas.instance-world`, default `openduels_arenas`, wiped on every start), so one arena can
+host several matches at once and editing it never disturbs a running match. Each enabled arena
+keeps `arenas.spare-instances` (1) copies ready, up to `arenas.max-instances` (64) in total.
+Copies are restored after each match and replaced when the arena is saved again. Copies hold
+blocks only, not chest contents or entities such as armour stands.
+
+`/duels admin arena create <name>` creates the arena and opens the in-game editor (below) where
+you stand. Leaving the editor before saving discards the new arena. From the console, or by
+command, the steps are:
 
 1. `/duels admin arena create <name>`
 2. Stand at two opposite corners: `/duels admin arena set <name> pos1` and `/duels admin arena set <name> pos2`
@@ -88,8 +98,9 @@ Or do all of this in game with `/duels admin edit <name>`: a selection wand, a p
 particle outlines and a menu for regions, points, types, heights and saving. `/duels admin wand`
 gives the selection wand on its own.
 
-Run `/duels admin arena save <name>` again after changing the arena's blocks. Copy an arena
-with `/duels admin arena clone <name> <new name> <dx> <dz>` to run more matches at once.
+Run `/duels admin arena save <name>` again after changing the arena's blocks; the match copies
+are rebuilt from it. `/duels admin arena clone <name> <new name> <dx> <dz>` copies an arena to
+a new one you can then change.
 
 ## Commands
 

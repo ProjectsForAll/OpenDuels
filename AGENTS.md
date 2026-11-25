@@ -48,7 +48,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `config/` | BOU `SimpleConfiguration` files: `config.yml`, `messages.yml`, `modes.yml` |
 | `mode/` | `Mode` (`Source`: preset kit, sender's inventory, own inventory), `Rules`, `MatchType`, `ModeRegistry` (17 preset modes, 2 inventory modes, command aliases) |
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
-| `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
+| `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
 | `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`) that switch other plugins off for fighters |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
@@ -67,11 +67,25 @@ player's survival state is stashed before a match, spectating or editing and res
 - `SimpleConfiguration.init()` runs from the superclass constructor, before subclass
   fields exist. Config classes keep no instance fields; message defaults are a static map.
 - All storage calls run on `DataService`'s single thread (`run` / `supply`), never the main thread.
-- Match rules are enforced through events per match, never world gamerules: arenas share worlds.
+- Match rules are enforced through events per match, never world gamerules: copies of every
+  arena share the instance world, which copies the main world's difficulty and gamerules.
 - Player-facing text is MiniMessage with `{name}` placeholders (`Text.apply` escapes values).
 - Menus close through `Menu.closeThen(...)`, never `closeInventory()` inside a click.
-- Arena blocks are restored from the snapshot after every match and between rounds, so
+- Saved arenas are templates. Matches only ever run in copies `ArenaInstances` builds from
+  the snapshot in the instance world (`arenas.instance-world`, wiped of chunks on every start),
+  side by side along X at `z = 0`. Copies are `Arena`s with `template` set; they are never in
+  `ArenaService.arenas` or `arenas.yml` (`get` finds saved arenas, `getAny` copies too). Region
+  lookups (`activeAt`, `arenaAt`) cover copies. A copy whose template's `signature` changed is
+  torn down when idle; `ArenaService.save()` and `saveSnapshot` trigger that refresh.
+- `MatchService.start` returns null while no copy is idle and a build is queued; queues retry,
+  and `DuelService` waits through `ArenaInstances.await`.
+- Copy blocks are restored from the snapshot after every match and between rounds, so
   matches never track individual block changes for rollback.
+- `PlayerReset.reset` keeps flight on for spectator and creative mode; Bukkit would otherwise
+  let spectators fall through the void.
+- `/duels admin arena create <name>` opens the arena editor for players
+  (`ArenaEditService.create`); a session on a created arena that ends before its first save
+  deletes the arena.
 - Survival state: anything that resets a player's inventory (match start, spectating, the
   editors) calls `StashService.stash` first and aborts if it returns false; anything that
   ends that activity calls `StashService.restore`. Stashes are never overwritten, are written
