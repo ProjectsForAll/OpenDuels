@@ -167,6 +167,7 @@ public final class ModeRegistry {
             rules.setDropItems(false);
         }
         rules.setHunger(config.value(id, "rules.hunger", defaults.isHunger()));
+        rules.setSaturationLoss(config.value(id, "rules.saturation-loss", defaults.isSaturationLoss()));
         rules.setStartingSaturation(config.value(id, "rules.starting-saturation", defaults.getStartingSaturation()));
         rules.setHitDelay(config.value(id, "rules.hit-delay", defaults.getHitDelay()));
         rules.setCountdownSeconds(config.value(id, "rules.countdown-seconds", defaults.getCountdownSeconds()));

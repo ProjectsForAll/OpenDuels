@@ -30,6 +30,11 @@ public final class Rules {
     private boolean dropItems = false;
     /** Whether food and saturation drain during the match. */
     private boolean hunger = false;
+    /**
+     * Whether saturation drains during the match. Off, exhaustion is never gained, so neither
+     * saturation nor food drops, and saturation-fuelled healing keeps going.
+     */
+    private boolean saturationLoss = true;
     /** Food level given at the start of each round, or -1 for full. */
     private int startingSaturation = -1;
     /** Ticks between hits landing; vanilla is 10. */
@@ -72,6 +77,7 @@ public final class Rules {
         placeBlocks = other.placeBlocks;
         dropItems = other.dropItems;
         hunger = other.hunger;
+        saturationLoss = other.saturationLoss;
         startingSaturation = other.startingSaturation;
         hitDelay = other.hitDelay;
         countdownSeconds = other.countdownSeconds;
@@ -129,6 +135,7 @@ public final class Rules {
         out.put("place-blocks", String.valueOf(placeBlocks));
         out.put("drop-items", String.valueOf(dropItems));
         out.put("hunger", String.valueOf(hunger));
+        out.put("saturation-loss", String.valueOf(saturationLoss));
         out.put("starting-saturation", String.valueOf(startingSaturation));
         out.put("hit-delay", String.valueOf(hitDelay));
         out.put("countdown-seconds", String.valueOf(countdownSeconds));
@@ -191,6 +198,9 @@ public final class Rules {
                     break;
                 case "hunger":
                     hunger = Boolean.parseBoolean(value);
+                    break;
+                case "saturation-loss":
+                    saturationLoss = Boolean.parseBoolean(value);
                     break;
                 case "starting-saturation":
                     startingSaturation = clamp(Integer.parseInt(value), -1, 20);

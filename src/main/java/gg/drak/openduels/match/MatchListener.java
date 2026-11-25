@@ -29,6 +29,7 @@ import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
 import org.bukkit.event.entity.EntityRegainHealthEvent;
+import org.bukkit.event.entity.EntityExhaustionEvent;
 import org.bukkit.event.entity.FoodLevelChangeEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.entity.ProjectileLaunchEvent;
@@ -224,6 +225,17 @@ public final class MatchListener implements Listener {
         if (player != null) {
             Match match = fighting(player);
             if (match != null && !match.getRules().isHunger() && event.getFoodLevel() < player.getFoodLevel()) {
+                event.setCancelled(true);
+            }
+        }
+    }
+
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
+    public void onExhaustion(EntityExhaustionEvent event) {
+        Player player = event.getEntity() instanceof Player ? (Player) event.getEntity() : null;
+        if (player != null) {
+            Match match = fighting(player);
+            if (match != null && !match.getRules().isSaturationLoss()) {
                 event.setCancelled(true);
             }
         }

@@ -16,6 +16,7 @@ public enum KitSetting {
     UNLIMITED_BLOCKS("Unlimited Blocks", Material.BRICK),
     NATURAL_REGEN("Natural Regeneration", Material.GOLDEN_APPLE),
     HUNGER("Hunger", Material.COOKED_BEEF),
+    SATURATION_LOSS("Saturation Loss", Material.ROTTEN_FLESH),
     FALL_DAMAGE("Fall Damage", Material.FEATHER),
     ITEM_DROPS("Item Drops", Material.HOPPER),
     CRAFTING("Crafting", Material.CRAFTING_TABLE),
@@ -65,6 +66,7 @@ public enum KitSetting {
             case UNLIMITED_BLOCKS: return bit(rules.isUnlimitedBlocks());
             case NATURAL_REGEN: return bit(rules.isNaturalRegen());
             case HUNGER: return bit(rules.isHunger());
+            case SATURATION_LOSS: return bit(rules.isSaturationLoss());
             case FALL_DAMAGE: return bit(rules.isFallDamage());
             case ITEM_DROPS: return bit(rules.isDropItems());
             case CRAFTING: return bit(rules.isCrafting());
@@ -93,6 +95,7 @@ public enum KitSetting {
             case UNLIMITED_BLOCKS: rules.setUnlimitedBlocks(on); break;
             case NATURAL_REGEN: rules.setNaturalRegen(on); break;
             case HUNGER: rules.setHunger(on); break;
+            case SATURATION_LOSS: rules.setSaturationLoss(on); break;
             case FALL_DAMAGE: rules.setFallDamage(on); break;
             case ITEM_DROPS: rules.setDropItems(on); break;
             case CRAFTING: rules.setCrafting(on); break;
