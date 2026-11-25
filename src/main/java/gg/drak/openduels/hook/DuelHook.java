@@ -12,8 +12,9 @@ interface DuelHook {
     String name();
 
     /**
-     * Called just before any player's survival state is stashed, to take temporary effects off
-     * items that would otherwise be saved with them.
+     * Called just before any player's survival state is stashed (a match, spectating or a kit
+     * editor), to take temporary effects off items that would otherwise be saved with them, or
+     * to change anything that must hold from the stash until {@link #release}.
      */
     default void beforeStash(Player player) {
     }

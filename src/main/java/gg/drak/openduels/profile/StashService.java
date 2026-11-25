@@ -109,6 +109,8 @@ public final class StashService {
             return true;
         } catch (IOException exception) {
             plugin.logSevere("Could not save the survival state of " + player.getName() + "; leaving them untouched.", exception);
+            // Not every caller restores a player whose stash failed, so whatever beforeStash set up ends here.
+            plugin.getHooks().release(player);
             return false;
         }
     }

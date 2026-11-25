@@ -48,6 +48,9 @@ public final class HookService implements Listener {
         if (plugins.isPluginEnabled("TAB")) {
             add(new TabHook(plugin));
         }
+        if (plugins.isPluginEnabled("GeneralPVP")) {
+            add(new GeneralPvpHook(plugin, plugins.getPlugin("GeneralPVP")));
+        }
         plugin.registerListener(this);
     }
 

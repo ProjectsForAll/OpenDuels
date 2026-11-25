@@ -50,7 +50,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
-| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`) that switch other plugins off for fighters or hide duel spectators' spectator mode in TAB |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
@@ -115,5 +115,7 @@ player's survival state is stashed before a match, spectating or editing and res
 - `TabHook` uses TAB internals (`TabList.blockSpectator`/`unblockSpectator`) by reflection,
   since TAB's API has no per-player spectator control; it follows `PlayerGameModeChangeEvent`.
 - Hooks into other plugins are only class-loaded after `isPluginEnabled(...)`. Fighters get
-  `HookService.suppress` at match start; `StashService.restore` calls `release`. OpenDonut
+  `HookService.suppress` at match start; `StashService.restore` calls `release`.
+  `GeneralPvpHook` grants GeneralPVP's bypass permissions in `beforeStash` instead, so they
+  cover editors as well as fighters (GeneralPVP drops stacks over its caps every 5 ticks). OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).
