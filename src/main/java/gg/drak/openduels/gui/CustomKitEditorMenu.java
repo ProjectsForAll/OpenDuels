@@ -133,6 +133,11 @@ public final class CustomKitEditorMenu extends Menu implements EditorScreen {
             return;
         }
         ClickType click = event.getClick();
+        // Number keys, the off hand key, middle and double clicks would act like a left click.
+        if (click != ClickType.LEFT && click != ClickType.RIGHT && click != ClickType.SHIFT_LEFT
+                && click != ClickType.SHIFT_RIGHT && click != ClickType.DROP && click != ClickType.CONTROL_DROP) {
+            return;
+        }
         ItemStack cursor = player.getItemOnCursor();
         ItemStack current = session.get(position);
         boolean hasCursor = !KitItems.empty(cursor);
