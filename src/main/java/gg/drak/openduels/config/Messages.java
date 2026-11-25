@@ -84,6 +84,8 @@ public final class Messages extends SimpleConfiguration {
         d("match.draw", "{prefix}<yellow>The match ended in a draw (time limit reached).");
         d("match.forfeit", "{prefix}<white>{player}</white> <gray>left the match and forfeited.");
         d("match.health-left", "{prefix}<white>{player}</white> <gray>finished with</gray> <red>{health} ❤</red>");
+        d("match.below-name", "<red>❤</red>");
+        d("match.below-name-hearts", "<white>{hearts}</white>");
         d("match.cannot-break", "{prefix}<red>You cannot break that block.");
         d("match.cannot-build-here", "{prefix}<red>You cannot build here.");
         d("match.time-left", "<gray>Time left: <white>{time}</white>");

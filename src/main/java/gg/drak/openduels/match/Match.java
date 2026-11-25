@@ -82,6 +82,8 @@ public class Match {
     private int countdown;
     private int roundSeconds;
     private MyScheduledTask ticker;
+    /** Hearts below fighters' names; null when {@code match.health-below-name} is off. */
+    private HealthDisplay health;
 
     /**
      * Plays best of {@code rounds} instead of the mode's own round count. The mode's rules are
@@ -211,6 +213,12 @@ public class Match {
             } else {
                 messages().send(player, "match.found", "player1", names[0], "player2", names[1],
                         "mode", modeName(), "arena", arena.displayName());
+            }
+        }
+        if (plugin.getMainConfig().healthBelowName()) {
+            health = new HealthDisplay(plugin, this);
+            for (int side = 0; side < 2; side++) {
+                health.show(player(side));
             }
         }
         ticker = Tasks.timer(this::second, 20L, 20L);
@@ -600,6 +608,9 @@ public class Match {
         }
         state = MatchState.FINISHED;
         Tasks.cancel(ticker);
+        if (health != null) {
+            health.close();
+        }
         for (UUID uuid : players) {
             Player player = Bukkit.getPlayer(uuid);
             Profile profile = player == null ? null : plugin.getProfiles().get(player);
@@ -640,6 +651,9 @@ public class Match {
         profile.setMatch(this);
         spectators.add(player.getUniqueId());
         PlayerReset.reset(player, GameMode.SPECTATOR);
+        if (health != null) {
+            health.show(player);
+        }
         Location view = arena.spectatorPoint();
         if (view != null) {
             player.teleport(view);
@@ -650,6 +664,9 @@ public class Match {
 
     public void removeSpectator(Player player) {
         spectators.remove(player.getUniqueId());
+        if (health != null) {
+            health.hide(player);
+        }
     }
 
     // ---- rules shared by every mode -----------------------------------------------------

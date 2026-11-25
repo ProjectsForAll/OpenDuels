@@ -34,6 +34,7 @@ public final class MainConfig extends SimpleConfiguration {
         endDelaySeconds();
         roundDelaySeconds();
         restoreBlocksPerTick();
+        healthBelowName();
         instanceWorld();
         spareInstances();
         maxInstances();
@@ -129,6 +130,11 @@ public final class MainConfig extends SimpleConfiguration {
     /** Arena blocks compared (and restored where changed) per tick after a match. */
     public int restoreBlocksPerTick() {
         return getOrSetDefault("match.restore-blocks-per-tick", 40000);
+    }
+
+    /** Whether fighters' hearts show below their names to everyone in the match. */
+    public boolean healthBelowName() {
+        return getOrSetDefault("match.health-below-name", true);
     }
 
     // ---- arena instances ----------------------------------------------------------------
