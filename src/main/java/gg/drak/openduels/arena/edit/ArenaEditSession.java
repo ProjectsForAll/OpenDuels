@@ -63,6 +63,13 @@ public final class ArenaEditSession {
      */
     @Setter
     private boolean created;
+    /**
+     * The stretch of the edit world held for this session while its arena has nowhere of its
+     * own yet; null when the arena already has a place. Until a region is set, the editor may
+     * build anywhere in it.
+     */
+    @Setter
+    private Cuboid slot;
 
     ArenaEditSession(UUID player, Arena arena) {
         this.player = player;
@@ -224,5 +231,21 @@ public final class ArenaEditSession {
         List<String> missing = new ArrayList<>(scratch.missing(mapType));
         missing.removeIf(item -> item.startsWith("snapshot"));
         return missing;
+    }
+
+    /** Every stored location of the working copy: corners, spawns, points and named region corners. */
+    public List<String> rawLocations() {
+        List<String> out = new ArrayList<>();
+        out.add(pos1);
+        out.add(pos2);
+        out.add(spawn1);
+        out.add(spawn2);
+        out.add(spectator);
+        out.addAll(points.values());
+        for (String[] corners : regionCorners.values()) {
+            out.add(corners[0]);
+            out.add(corners[1]);
+        }
+        return out;
     }
 }

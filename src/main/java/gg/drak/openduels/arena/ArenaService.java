@@ -43,6 +43,7 @@ public final class ArenaService {
     private final Map<String, Arena> arenas = new ConcurrentHashMap<>();
     private final ArenaDrops drops;
     private final ArenaInstances instances;
+    private World editWorld;
 
     public ArenaService(OpenDuels plugin) {
         this.plugin = plugin;
@@ -53,9 +54,33 @@ public final class ArenaService {
         load();
     }
 
-    /** Creates the instance world and builds the spare copies. Main thread, once worlds are loaded. */
+    /**
+     * Loads the edit world, creates the instance world and builds the spare copies. Main
+     * thread, once worlds are loaded.
+     */
     public void startInstances() {
+        startEditWorld();
         instances.start();
+    }
+
+    private void startEditWorld() {
+        String name = plugin.getMainConfig().editWorld();
+        if (name.equalsIgnoreCase(plugin.getMainConfig().instanceWorld())) {
+            // The instance world is wiped on every start, which would take the arenas built in it along.
+            plugin.logSevere("arenas.edit-world must differ from arenas.instance-world; new arenas have nowhere to be built.");
+            return;
+        }
+        try {
+            editWorld = VoidWorlds.create(name);
+        } catch (RuntimeException exception) {
+            plugin.logSevere("Could not load the arena edit world " + name + "; new arenas have nowhere to be built.", exception);
+            editWorld = null;
+        }
+    }
+
+    /** The saved void world new arenas are built in, or null when it could not be loaded. */
+    public World editWorld() {
+        return editWorld;
     }
 
     public ArenaInstances instances() {

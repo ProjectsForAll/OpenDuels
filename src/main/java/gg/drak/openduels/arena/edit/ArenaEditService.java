@@ -7,12 +7,15 @@ import gg.drak.openduels.config.Messages;
 import gg.drak.openduels.profile.PlayerReset;
 import gg.drak.openduels.profile.Profile;
 import gg.drak.openduels.profile.ProfileState;
+import gg.drak.openduels.util.Locations;
 import gg.drak.openduels.util.Tasks;
 import host.plas.bou.libs.usched.scheduling.tasks.MyScheduledTask;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
@@ -121,9 +124,13 @@ public final class ArenaEditService {
         PlayerReset.reset(player, GameMode.CREATIVE);
         ArenaTools.giveAll(player, session.getPointTarget());
         Location target = viewpoint(session);
+        if (target == null) {
+            target = claimSlot(session);
+        }
         if (target != null) {
             player.teleport(target);
         }
+        player.setAllowFlight(true);
         player.setFlying(true);
         messages().send(player, "arena-edit.entered", "arena", arena.getName());
         return true;
@@ -392,9 +399,84 @@ public final class ArenaEditService {
         return world == null ? null : region.centre(world);
     }
 
-    /** Whether the location is inside the region being edited. */
+    /**
+     * Holds the first free stretch of the edit world for an arena with nowhere of its own yet
+     * and returns where its editor starts, in the empty air of that stretch. A stretch is free
+     * when no saved arena and no other session has a region or location in it. Returns null
+     * when the edit world is not loaded.
+     */
+    private Location claimSlot(ArenaEditSession session) {
+        World world = plugin.getArenas().editWorld();
+        if (world == null) {
+            return null;
+        }
+        int width = plugin.getMainConfig().editSlotWidth();
+        Set<Integer> taken = new HashSet<>();
+        for (Arena arena : plugin.getArenas().all()) {
+            occupied(taken, world, width, arena.getRegion(), arenaLocations(arena));
+        }
+        for (ArenaEditSession other : sessions.values()) {
+            if (other == session) {
+                continue;
+            }
+            occupied(taken, world, width, other.getSlot(), java.util.Collections.<String>emptyList());
+            occupied(taken, world, width, other.getRegion(), other.rawLocations());
+        }
+        int slot = 0;
+        while (taken.contains(slot)) {
+            slot++;
+        }
+        int minX = slot * width;
+        session.setSlot(new Cuboid(world.getName(), minX, world.getMinHeight(), -width / 2,
+                minX + width - 1, world.getMaxHeight() - 1, width / 2 - 1));
+        return new Location(world, (double) slot * width + 0.5, EDIT_HEIGHT, 0.5, -90F, 0F);
+    }
+
+    /** Height an editor starts at in a fresh stretch of the edit world. */
+    private static final double EDIT_HEIGHT = 100;
+
+    /** Adds the stretches of the edit world a region and set of stored locations reach into. */
+    private static void occupied(Set<Integer> taken, World world, int width, Cuboid region, List<String> locations) {
+        if (region != null && region.world().equals(world.getName())) {
+            for (int slot = Math.floorDiv(region.minX(), width); slot <= Math.floorDiv(region.maxX(), width); slot++) {
+                taken.add(slot);
+            }
+        }
+        for (String raw : locations) {
+            if (!world.getName().equals(Locations.worldOf(raw))) {
+                continue;
+            }
+            Location location = Locations.read(raw);
+            if (location != null) {
+                taken.add(Math.floorDiv(location.getBlockX(), width));
+            }
+        }
+    }
+
+    private static List<String> arenaLocations(Arena arena) {
+        List<String> out = new ArrayList<>();
+        out.add(arena.getPos1());
+        out.add(arena.getPos2());
+        out.add(arena.getSpawn1());
+        out.add(arena.getSpawn2());
+        out.add(arena.getSpectator());
+        out.addAll(arena.getPoints().values());
+        for (String[] corners : arena.getRegionCorners().values()) {
+            out.add(corners[0]);
+            out.add(corners[1]);
+        }
+        return out;
+    }
+
+    /**
+     * Whether the location is inside the region being edited, or, while there is no region yet,
+     * inside the stretch of the edit world held for the session.
+     */
     static boolean inside(ArenaEditSession session, Location location) {
-        return session.getRegion() != null && session.getRegion().contains(location);
+        if (session.getRegion() != null) {
+            return session.getRegion().contains(location);
+        }
+        return session.getSlot() != null && session.getSlot().contains(location);
     }
 
     OpenDuels plugin() {

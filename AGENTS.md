@@ -48,7 +48,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `config/` | BOU `SimpleConfiguration` files: `config.yml`, `messages.yml`, `modes.yml` |
 | `mode/` | `Mode` (`Source`: preset kit, sender's inventory, own inventory), `Rules`, `MatchType`, `ModeRegistry` (17 preset modes, 2 inventory modes, command aliases) |
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
-| `arena/` | `Arena`, `Cuboid`, `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
+| `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
 | `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
@@ -86,6 +86,11 @@ player's survival state is stashed before a match, spectating or editing and res
 - `/duels admin arena create <name>` opens the arena editor for players
   (`ArenaEditService.create`); a session on a created arena that ends before its first save
   deletes the arena.
+- An editor whose arena has no spectator point, spawns or region yet is teleported to an
+  empty stretch (`arenas.edit-slot-width` blocks along X at `z = 0`) of the edit world
+  (`arenas.edit-world`, a saved void world loaded by `ArenaService.startInstances`; it must
+  never be the wiped instance world). The stretch is held on the session (`slot`) and is the
+  build area until a region is set. Editors always get flight allowed and on.
 - Survival state: anything that resets a player's inventory (match start, spectating, the
   editors) calls `StashService.stash` first and aborts if it returns false; anything that
   ends that activity calls `StashService.restore`. Stashes are never overwritten, are written

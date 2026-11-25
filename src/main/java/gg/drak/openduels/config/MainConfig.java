@@ -39,6 +39,8 @@ public final class MainConfig extends SimpleConfiguration {
         spareInstances();
         maxInstances();
         instanceGap();
+        editWorld();
+        editSlotWidth();
         defaultElo();
         kFactor();
         eloRangeStart();
@@ -157,6 +159,19 @@ public final class MainConfig extends SimpleConfiguration {
     /** Empty blocks along X between two copies. */
     public int instanceGap() {
         return Math.max(16, getOrSetDefault("arenas.instance-gap", 128));
+    }
+
+    /**
+     * The void world arenas are built in when they are created from nothing. Unlike the
+     * instance world it is saved, so the arenas built there stay.
+     */
+    public String editWorld() {
+        return getOrSetDefault("arenas.edit-world", "openduels_edit");
+    }
+
+    /** Blocks along X each new arena in the edit world is given to build in. */
+    public int editSlotWidth() {
+        return Math.max(64, getOrSetDefault("arenas.edit-slot-width", 1000));
     }
 
     // ---- ranked -------------------------------------------------------------------------
