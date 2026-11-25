@@ -156,6 +156,28 @@ public final class Rules {
         return out;
     }
 
+    /** Whether both play the same match: every setting and every start effect match. */
+    public boolean sameAs(Rules other) {
+        if (other == null || !toMap().equals(other.toMap())
+                || respawnSeconds != other.respawnSeconds || hitsToWin != other.hitsToWin) {
+            return false;
+        }
+        return sameEffects(other);
+    }
+
+    /** Whether both give the same potion effects when each round starts. */
+    public boolean sameEffects(Rules other) {
+        return effectKeys().equals(other.effectKeys());
+    }
+
+    private java.util.Set<String> effectKeys() {
+        java.util.Set<String> out = new java.util.HashSet<>();
+        for (PotionEffect effect : startEffects) {
+            out.add(writeEffect(effect));
+        }
+        return out;
+    }
+
     public String serialize() {
         StringBuilder out = new StringBuilder();
         toMap().forEach((key, value) -> out.append(key).append('=').append(value).append(';'));

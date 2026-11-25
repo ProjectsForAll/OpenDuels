@@ -2,8 +2,10 @@ package gg.drak.openduels.duel;
 
 import gg.drak.openduels.OpenDuels;
 import gg.drak.openduels.kit.Kit;
+import gg.drak.openduels.gui.DuelReviewMenu;
 import gg.drak.openduels.match.Match;
 import gg.drak.openduels.mode.Mode;
+import gg.drak.openduels.mode.Rules;
 import gg.drak.openduels.profile.Profile;
 import gg.drak.openduels.profile.ProfileState;
 import gg.drak.openduels.util.Tasks;
@@ -19,7 +21,10 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-/** Pending {@code /duel} requests, keyed by the challenged player. */
+/**
+ * Pending {@code /duel} requests, keyed by the challenged player. Accepting opens
+ * {@link DuelReviewMenu}, where the target reads the match settings before confirming.
+ */
 public final class DuelService {
     /** Most rounds a duel request can ask for, the same cap as kit rules. */
     public static final int MAX_ROUNDS = 15;
@@ -49,16 +54,13 @@ public final class DuelService {
                 && (profile.getState() == ProfileState.FREE || profile.getState() == ProfileState.QUEUED);
     }
 
-    public void send(Player sender, Player target, Mode mode) {
-        send(sender, target, mode, 0);
-    }
-
-    /** Sends a request for best of {@code rounds}; 0 plays the kit's own round count. */
-    public void send(Player sender, Player target, Mode mode, int rounds) {
-        if (rounds < 0 || rounds > MAX_ROUNDS) {
-            plugin.getMessages().send(sender, "duel.bad-rounds", "max", MAX_ROUNDS);
-            return;
-        }
+    /**
+     * Sends a request played with {@code rules}, a copy of the mode's rules the sender may have
+     * changed. When {@code target} already challenged {@code sender} to the same kit, nothing
+     * new is sent: with the same settings that duel starts at once, otherwise {@code sender}
+     * reviews the waiting request instead.
+     */
+    public void send(Player sender, Player target, Mode mode, Rules rules) {
         if (sender.equals(target)) {
             plugin.getMessages().send(sender, "duel.self");
             return;
@@ -80,6 +82,20 @@ public final class DuelService {
             plugin.getMessages().send(sender, "duel.empty-inventory");
             return;
         }
+        Request reverse = live(sender.getUniqueId(), target.getUniqueId());
+        if (reverse != null && sameKit(reverse.mode(), mode)) {
+            // In CURRENT_INV_SAME the waiting request copies the other player's inventory, so
+            // it is never the duel this sender asked for even when every setting matches.
+            if (reverse.rules().sameAs(rules) && mode.getSource() != Mode.Source.SENDER) {
+                plugin.getMessages().send(sender, "duel.mutual", "player", target.getName(), "mode", modeName);
+                plugin.getMessages().send(target, "duel.mutual", "player", sender.getName(), "mode", modeName);
+                confirm(sender, reverse);
+            } else {
+                plugin.getMessages().send(sender, "duel.mutual-review", "player", target.getName(), "mode", modeName);
+                new DuelReviewMenu(sender, reverse).open();
+            }
+            return;
+        }
         Map<UUID, Request> pending = requests.computeIfAbsent(target.getUniqueId(), ignored -> new LinkedHashMap<>());
         Request existing = pending.get(sender.getUniqueId());
         if (existing != null && !existing.expired()) {
@@ -88,13 +104,32 @@ public final class DuelService {
         }
         long expires = System.currentTimeMillis() + plugin.getMainConfig().requestTimeoutSeconds() * 1000L;
         pending.remove(sender.getUniqueId());
-        pending.put(sender.getUniqueId(), new Request(sender.getUniqueId(), sender.getName(), target.getUniqueId(), mode, rounds, expires));
+        pending.put(sender.getUniqueId(), new Request(sender.getUniqueId(), sender.getName(), target.getUniqueId(),
+                mode, new Rules(rules), expires));
         plugin.getMessages().send(sender, "duel.sent", "player", target.getName(), "mode", modeName);
         plugin.getMessages().send(target, "duel.received", "player", sender.getName(), "mode", modeName);
-        if (rounds > 0) {
-            plugin.getMessages().send(sender, "duel.rounds", "rounds", rounds);
-            plugin.getMessages().send(target, "duel.rounds", "rounds", rounds);
+        if (rules.getRounds() != mode.getRules().getRounds()) {
+            plugin.getMessages().send(sender, "duel.rounds", "rounds", rules.getRounds());
+            plugin.getMessages().send(target, "duel.rounds", "rounds", rules.getRounds());
         }
+        if (!rules.sameAs(mode.getRules())) {
+            plugin.getMessages().send(target, "duel.changed-settings");
+        }
+    }
+
+    /**
+     * Whether two requests are for the same kit. Custom kits never are: each request carries
+     * its own sender's kit, so a custom kit challenge back is a different duel.
+     */
+    private static boolean sameKit(Mode a, Mode b) {
+        return !a.isCustom() && !b.isCustom() && a.getId().equals(b.getId());
+    }
+
+    /** The live request {@code sender} sent {@code target}, or null. */
+    private Request live(UUID target, UUID sender) {
+        Map<UUID, Request> pending = requests.get(target);
+        Request request = pending == null ? null : pending.get(sender);
+        return request == null || request.expired() ? null : request;
     }
 
     /** Names of everyone with a live request to {@code target}. */
@@ -129,6 +164,7 @@ public final class DuelService {
         return found;
     }
 
+    /** Opens the review menu for the request from {@code senderName}, or the newest one when it is null. */
     public void accept(Player target, String senderName) {
         Request request = find(target, senderName);
         if (request == null) {
@@ -137,6 +173,20 @@ public final class DuelService {
             } else {
                 plugin.getMessages().send(target, "duel.no-request", "player", senderName);
             }
+            return;
+        }
+        new DuelReviewMenu(target, request).open();
+    }
+
+    /** Whether {@code request} is still waiting for its target's answer. */
+    public boolean pending(Request request) {
+        return live(request.target(), request.sender()) == request;
+    }
+
+    /** Accepts {@code request} for {@code target}, its target, and starts the duel. */
+    public void confirm(Player target, Request request) {
+        if (!pending(request)) {
+            plugin.getMessages().send(target, "duel.request-gone", "player", request.senderName());
             return;
         }
         Player sender = Bukkit.getPlayer(request.sender());
@@ -175,7 +225,7 @@ public final class DuelService {
             return;
         }
         // The challenger goes first, so their inventory is the one copied in CURRENT_INV_SAME.
-        Match match = plugin.getMatches().start(request.mode(), sender, target, false, request.rounds());
+        Match match = plugin.getMatches().start(request.mode(), sender, target, false, 0, request.rules());
         if (match != null) {
             return;
         }
@@ -202,6 +252,15 @@ public final class DuelService {
             } else {
                 plugin.getMessages().send(target, "duel.no-request", "player", senderName);
             }
+            return;
+        }
+        deny(target, request);
+    }
+
+    /** Denies {@code request} for {@code target}, its target. */
+    public void deny(Player target, Request request) {
+        if (!pending(request)) {
+            plugin.getMessages().send(target, "duel.request-gone", "player", request.senderName());
             return;
         }
         remove(request);
@@ -247,16 +306,16 @@ public final class DuelService {
 
     @lombok.Value
     @lombok.experimental.Accessors(fluent = true)
-    private static final class Request {
+    public static final class Request {
         private final UUID sender;
         private final String senderName;
         private final UUID target;
         private final Mode mode;
-        /** Best of this many rounds, or 0 for the kit's own count. */
-        private final int rounds;
+        /** The sender's copy of the mode's rules, as the match will play them. */
+        private final Rules rules;
         private final long expiresAt;
 
-        boolean expired() {
+        public boolean expired() {
             return System.currentTimeMillis() > expiresAt;
         }
     }

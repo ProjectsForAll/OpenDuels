@@ -10,6 +10,7 @@ import gg.drak.openduels.match.matches.BridgeMatch;
 import gg.drak.openduels.match.matches.SpleefMatch;
 import gg.drak.openduels.match.matches.SumoMatch;
 import gg.drak.openduels.mode.Mode;
+import gg.drak.openduels.mode.Rules;
 import gg.drak.openduels.profile.Profile;
 import gg.drak.openduels.profile.ProfileState;
 import java.util.ArrayList;
@@ -41,6 +42,15 @@ public final class MatchService {
 
     /** As {@link #start(Mode, Player, Player, boolean)}, played best of {@code rounds}; 0 keeps the mode's count. */
     public Match start(Mode mode, Player first, Player second, boolean ranked, int rounds) {
+        return start(mode, first, second, ranked, rounds, null);
+    }
+
+    /**
+     * As {@link #start(Mode, Player, Player, boolean, int)}, played with {@code rules} in place
+     * of the mode's own when they are not null. Current-inventory modes keep block and item
+     * rules off whatever {@code rules} says, since copied inventories never leave the players.
+     */
+    public Match start(Mode mode, Player first, Player second, boolean ranked, int rounds, Rules rules) {
         Arena arena = plugin.getArenas().reserve(mode);
         if (arena == null) {
             return null;
@@ -75,6 +85,15 @@ public final class MatchService {
             default:
                 match = new Match(plugin, id, mode, arena, ranked, first, second);
                 break;
+        }
+        if (rules != null) {
+            Rules own = new Rules(rules);
+            if (mode.usesInventories()) {
+                own.setBreakBlocks(false);
+                own.setPlaceBlocks(false);
+                own.setDropItems(false);
+            }
+            match.setRules(own);
         }
         if (rounds > 0) {
             match.setRounds(rounds);

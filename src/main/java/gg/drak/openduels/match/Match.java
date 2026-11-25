@@ -95,6 +95,14 @@ public class Match {
         rules = copy;
     }
 
+    /**
+     * Plays with {@code rules} instead of the mode's own; the match keeps a copy, so later
+     * changes to {@code rules} never reach it. Call before {@link #start()}.
+     */
+    public void setRules(Rules rules) {
+        this.rules = new Rules(rules);
+    }
+
     public Match(OpenDuels plugin, int id, Mode mode, Arena arena, boolean ranked, Player first, Player second) {
         this.plugin = plugin;
         this.id = id;

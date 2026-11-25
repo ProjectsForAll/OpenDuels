@@ -3,6 +3,7 @@ package gg.drak.openduels.command;
 import gg.drak.openduels.duel.DuelService;
 import gg.drak.openduels.gui.DuelCustomKitMenu;
 import gg.drak.openduels.gui.DuelMenu;
+import gg.drak.openduels.gui.DuelSetupMenu;
 import gg.drak.openduels.gui.LeaderboardMenu;
 import gg.drak.openduels.gui.QueueMenu;
 import gg.drak.openduels.gui.StatsMenu;
@@ -83,9 +84,15 @@ public final class PlayerCommands {
                 return;
             }
             Mode mode = mode(ctx, arg(ctx, 1));
-            if (mode != null) {
-                plugin.getDuels().send(player, target, mode, rounds);
+            if (mode == null) {
+                return;
             }
+            if (!plugin.getArenas().hasArenaFor(mode)) {
+                msg(ctx, "duel.no-arena", "mode", Text.raw(mode.getDisplayName()));
+                return;
+            }
+            int chosen = rounds;
+            new DuelSetupMenu(player, target, mode, chosen, () -> new DuelMenu(player, target, chosen).open()).open();
         }
 
         @Override
@@ -107,7 +114,7 @@ public final class PlayerCommands {
         }
     }
 
-    /** {@code /accept (player)} */
+    /** {@code /accept (player)}: opens the review menu, where the duel is confirmed or denied. */
     public static final class Accept extends DuelsCommand {
         public Accept() {
             super("accept", "openduels.duel");

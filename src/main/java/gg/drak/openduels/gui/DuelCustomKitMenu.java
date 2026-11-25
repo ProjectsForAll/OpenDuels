@@ -12,13 +12,14 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * The sender's custom kits, reached from the Custom Kits button of {@link DuelMenu}. Only
- * kits with items in an unlocked slot are listed. Left click sends the duel with the kit's
- * items and match settings; right click changes those settings first.
+ * kits with items in an unlocked slot are listed. Left click sets up the duel in
+ * {@link DuelSetupMenu}, starting from the kit's saved settings; right click changes those
+ * saved settings.
  */
 public final class DuelCustomKitMenu extends PagedMenu<CustomKit> {
     private final Player target;
-    /** Best of this many rounds, or 0 for each kit's own count. */
-    private int rounds;
+    /** Best of this many rounds, or 0 for each kit's own count; carried into {@link DuelSetupMenu}. */
+    private final int rounds;
 
     public DuelCustomKitMenu(Player player, Player target) {
         this(player, target, 0);
@@ -52,7 +53,7 @@ public final class DuelCustomKitMenu extends PagedMenu<CustomKit> {
         List<String> lore = new ArrayList<>();
         lore.add(Buttons.line("<green>", "Rounds", "Best of " + (rounds > 0 ? rounds : kit.getRules().getRounds())));
         lore.add("");
-        lore.add(plugin.getArenas().hasArenaFor(kit.toMode()) ? "<yellow>Left click to send the duel" : "<red>No arena is set up for custom kits");
+        lore.add(plugin.getArenas().hasArenaFor(kit.toMode()) ? "<yellow>Left click to set up the duel" : "<red>No arena is set up for custom kits");
         lore.add("<white>Right click for match settings");
         return Buttons.make(kit.icon(), "<green><bold>" + Buttons.upper(kit.getName()), lore);
     }
@@ -71,20 +72,16 @@ public final class DuelCustomKitMenu extends PagedMenu<CustomKit> {
             return;
         }
         Mode mode = kit.toMode();
-        int chosenRounds = rounds;
-        closeThen(() -> {
-            if (target.isOnline()) {
-                plugin.getDuels().send(player, target, mode, chosenRounds);
-            }
-        });
+        if (!plugin.getArenas().hasArenaFor(mode)) {
+            EditorButtons.deny(player);
+            return;
+        }
+        EditorButtons.click(player);
+        new DuelSetupMenu(player, target, mode, rounds, this::open).open();
     }
 
     @Override
     protected void chrome() {
         set(bottomCentre(), Buttons.back(), Click.of(() -> new DuelMenu(getPlayer(), target, rounds).open()));
-        set(bottomCentre() - 2, DuelMenu.roundsButton(rounds), event -> {
-            rounds = DuelMenu.stepRounds(rounds, event);
-            refresh();
-        });
     }
 }

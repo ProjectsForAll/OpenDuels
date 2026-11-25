@@ -12,12 +12,13 @@ import org.bukkit.inventory.ItemStack;
 
 /**
  * Picks the kit for a duel request: every preset kit (NethPot, SMP and Cart first), the
- * sender's custom kits, then the two current-inventory options.
+ * sender's custom kits, then the two current-inventory options. Picking one opens
+ * {@link DuelSetupMenu} for the rounds and match settings.
  */
 public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
     private final Player target;
-    /** Best of this many rounds, or 0 for each kit's own count. */
-    private int rounds;
+    /** Best of this many rounds, or 0 for each kit's own count; carried into {@link DuelSetupMenu}. */
+    private final int rounds;
 
     public DuelMenu(Player player, Player target) {
         this(player, target, 0);
@@ -27,21 +28,6 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
         super(player, "Duel " + target.getName(), "<red>", 6);
         this.target = target;
         this.rounds = Math.max(0, Math.min(DuelService.MAX_ROUNDS, rounds));
-    }
-
-    /** The round selector shown on both duel menus: left click adds a round, right click removes one. */
-    static ItemStack roundsButton(int rounds) {
-        return Buttons.make(Material.REPEATER, Buttons.title("<gold>", "Rounds"),
-                rounds > 0 ? "<white>Best of <gold>" + rounds : "<white>Kit default",
-                "",
-                "<green>Left click: <white>more rounds",
-                "<red>Right click: <white>fewer rounds");
-    }
-
-    /** {@code rounds} after one click on {@link #roundsButton(int)}; 0 is the kit default, below 1. */
-    static int stepRounds(int rounds, InventoryClickEvent event) {
-        int next = rounds + (Click.right(event) ? -1 : 1);
-        return Math.max(0, Math.min(DuelService.MAX_ROUNDS, next));
     }
 
     @Override
@@ -89,7 +75,7 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
         if (!lore.isEmpty()) {
             lore.add("");
         }
-        lore.add(plugin.getArenas().hasArenaFor(mode) ? "<green>Click to send the duel" : "<red>No arena is set up for this kit");
+        lore.add(plugin.getArenas().hasArenaFor(mode) ? "<green>Click to set up the duel" : "<red>No arena is set up for this kit");
         return Buttons.make(mode.getIcon(), "<bold>" + Buttons.upper(mode.getDisplayName()), lore);
     }
 
@@ -103,21 +89,17 @@ public final class DuelMenu extends PagedMenu<DuelMenu.Choice> {
             return;
         }
         Mode mode = choice.mode;
-        int chosenRounds = rounds;
-        closeThen(() -> {
-            if (target.isOnline()) {
-                plugin.getDuels().send(getPlayer(), target, mode, chosenRounds);
-            }
-        });
+        if (!plugin.getArenas().hasArenaFor(mode)) {
+            EditorButtons.deny(getPlayer());
+            return;
+        }
+        EditorButtons.click(getPlayer());
+        new DuelSetupMenu(getPlayer(), target, mode, rounds, this::open).open();
     }
 
     @Override
     protected void chrome() {
         set(bottomCentre(), Buttons.close(), Click.of(() -> closeThen(null)));
-        set(bottomCentre() - 2, roundsButton(rounds), event -> {
-            rounds = stepRounds(rounds, event);
-            refresh();
-        });
     }
 
     /** One button: a mode, or (when {@code mode} is null) the custom kit sub-menu. */

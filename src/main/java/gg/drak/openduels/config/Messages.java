@@ -50,8 +50,12 @@ public final class Messages extends SimpleConfiguration {
         d("duel.already-sent", "{prefix}<red>You already sent <white>{player}</white> a duel request.");
         d("duel.sent", "{prefix}<gray>Sent <white>{player}</white> a {mode} <gray>duel request.");
         d("duel.received", "{prefix}<white>{player}</white> <gray>challenged you to {mode}<gray>! "
-                + "<click:run_command:'/accept {player}'><hover:show_text:'<green>Accept'><green><bold>[ACCEPT]</bold></green></hover></click> "
+                + "<click:run_command:'/accept {player}'><hover:show_text:'<green>Review and accept'><green><bold>[ACCEPT]</bold></green></hover></click> "
                 + "<click:run_command:'/deny {player}'><hover:show_text:'<red>Deny'><red><bold>[DENY]</bold></red></hover></click>");
+        d("duel.changed-settings", "{prefix}<yellow>This duel changes the kit's match settings; review them before confirming.");
+        d("duel.mutual", "{prefix}<gray>You and <white>{player}</white> <gray>challenged each other to {mode}<gray>, so the duel is on!");
+        d("duel.mutual-review", "{prefix}<white>{player}</white> <gray>already challenged you to {mode} <gray>with other settings. Review them below.");
+        d("duel.request-gone", "{prefix}<red>The duel request from <white>{player}</white> <red>is no longer waiting.");
         d("duel.no-request", "{prefix}<red>You have no pending duel request from <white>{player}</white>.");
         d("duel.no-requests", "{prefix}<red>You have no pending duel requests.");
         d("duel.denied", "{prefix}<gray>You denied <white>{player}</white><gray>'s duel request.");
