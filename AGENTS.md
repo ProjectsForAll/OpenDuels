@@ -143,7 +143,7 @@ player's survival state is stashed before a match, spectating or editing and res
   players not FREE/QUEUED and for deaths in the instance or edit world. `XMarriageHook` cancels
   plugin-caused potion effects on fighters when xMarriage's classes are on the call stack
   (`StackWalker`), since xMarriage has no API or events for its partner/family/pregnancy perks.
-  `GSitHook` cancels GSit's `Pre*` sit/pose/crawl/player-sit events (by reflection, like
+  `GSitHook` (GSit or GSitPro, which share the `dev.geco.gsit` API) cancels GSit's `Pre*` sit/pose/crawl/player-sit events (by reflection, like
   AxGraves) for players not FREE/QUEUED, and its `suppress` ends any seat, pose or crawl
   through `GSitAPI` with `StopReason.PLUGIN`. OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).

@@ -62,12 +62,17 @@ public final class HookService implements Listener {
                 plugin.logSevere("Could not hook into AxGraves; graves may spawn in duels.", exception);
             }
         }
-        if (plugins.isPluginEnabled("GSit")) {
+        // GSitPro is the premium build of GSit: a different plugin name over the same
+        // dev.geco.gsit API and events, so one hook serves both.
+        for (String gSit : new String[] { "GSit", "GSitPro" }) {
+            if (!plugins.isPluginEnabled(gSit)) {
+                continue;
+            }
             try {
-                hooks.add(new GSitHook(plugin, plugins.getPlugin("GSit")));
-                plugin.logInfo("Hooked into GSit: no sitting, posing or crawling for players in a duel or editor.");
+                hooks.add(new GSitHook(plugin, plugins.getPlugin(gSit)));
+                plugin.logInfo("Hooked into " + gSit + ": no sitting, posing or crawling for players in a duel or editor.");
             } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
-                plugin.logSevere("Could not hook into GSit; players may sit in duels.", exception);
+                plugin.logSevere("Could not hook into " + gSit + "; players may sit in duels.", exception);
             }
         }
         plugin.registerListener(this);

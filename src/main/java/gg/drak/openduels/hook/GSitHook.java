@@ -20,8 +20,8 @@ import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.plugin.Plugin;
 
 /**
- * GSit's sitting, posing, crawling and sitting on other players are off for players fighting,
- * spectating or editing. A seat or pose is an entity the player rides, which would let them
+ * GSit's (or GSitPro's, which shares its API) sitting, posing, crawling and sitting on
+ * other players are off for players fighting, spectating or editing. A seat or pose is an entity the player rides, which would let them
  * dodge hits and knockback, carry an opponent on their head, or lie in an arena edit.
  *
  * <p>GSit is not on OpenDuels' compile classpath. Its {@code Pre*} events are cancellable
@@ -38,23 +38,25 @@ final class GSitHook implements DuelHook {
     };
 
     private final OpenDuels plugin;
+    private final String name;
     /** {@code PrePlayerPlayerSitEvent.getTarget()}, or null when GSit has no such event. */
     private Method getTarget;
     private final List<Consumer<Player>> stops = new ArrayList<>();
 
     GSitHook(OpenDuels plugin, Plugin gSit) throws ReflectiveOperationException {
         this.plugin = plugin;
+        this.name = gSit.getName();
         ClassLoader loader = gSit.getClass().getClassLoader();
         Listener owner = new Listener() { };
         int registered = 0;
-        for (String name : EVENTS) {
+        for (String eventName : EVENTS) {
             Class<? extends Event> event;
             try {
-                event = Class.forName(API + "event." + name, true, loader).asSubclass(Event.class);
+                event = Class.forName(API + "event." + eventName, true, loader).asSubclass(Event.class);
             } catch (ClassNotFoundException missing) {
                 continue;
             }
-            if (name.equals("PrePlayerPlayerSitEvent")) {
+            if (eventName.equals("PrePlayerPlayerSitEvent")) {
                 getTarget = event.getMethod("getTarget");
             }
             Bukkit.getPluginManager().registerEvent(event, owner, EventPriority.HIGHEST,
@@ -69,7 +71,7 @@ final class GSitHook implements DuelHook {
 
     @Override
     public String name() {
-        return "GSit";
+        return name;
     }
 
     private void onEvent(Class<? extends Event> type, Event event) {
@@ -84,7 +86,7 @@ final class GSitHook implements DuelHook {
                 Object target = getTarget.invoke(event);
                 cancel = target instanceof Player && inDuels((Player) target);
             } catch (ReflectiveOperationException | RuntimeException exception) {
-                plugin.logSevere("Could not check a GSit player sit.", exception);
+                plugin.logSevere("Could not check a " + name + " player sit.", exception);
             }
         }
         if (cancel) {
@@ -117,7 +119,7 @@ final class GSitHook implements DuelHook {
             Method stopPlayerSit = api.getMethod("stopPlayerSit", Player.class, reasons);
             stops.add(player -> invoke(stopPlayerSit, player, reason));
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
-            plugin.logWarning("GSit's API could not be bound; players already sitting when a match starts stay seated.");
+            plugin.logWarning(name + "'s API could not be bound; players already sitting when a match starts stay seated.");
         }
     }
 
