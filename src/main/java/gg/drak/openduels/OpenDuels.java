@@ -140,6 +140,9 @@ public final class OpenDuels extends BetterPlugin {
             // Before the server saves and kicks players, so nobody keeps duel items.
             stashes.restoreAll(getServer().getOnlinePlayers());
         }
+        if (hooks != null) {
+            hooks.shutdown();
+        }
         if (arenas != null) {
             arenas.shutdown();
         }

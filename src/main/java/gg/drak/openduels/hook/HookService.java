@@ -25,6 +25,9 @@ import org.bukkit.plugin.PluginManager;
  * player's session, mcMMO forgets ability and god mode on quit, and walk and fly speed are
  * saved in the stash itself, so a crash leaves nothing behind that a later join would miss.
  *
+ * <p>Some hooks only act per event: AxGraves, GSit and Corpse (a NeoForge mod on hybrid
+ * servers) are stopped from spawning graves, seats or corpses for players in a duel.
+ *
  * <p>OpenDonut needs no hook: it reads OpenDuels' player states itself and ignores god mode,
  * staff flight, combat tags, pacifism and double jump for players in a duel.
  */
@@ -75,6 +78,15 @@ public final class HookService implements Listener {
                 plugin.logSevere("Could not hook into " + gSit + "; players may sit in duels.", exception);
             }
         }
+        // Corpse is a NeoForge mod, not a plugin: the hook finds it, and NeoForge, by class.
+        try {
+            hooks.add(new CorpseHook(plugin));
+            plugin.logInfo("Hooked into Corpse: no corpses spawn for players in a duel or editor.");
+        } catch (ClassNotFoundException absent) {
+            // Not a NeoForge server, or Corpse is not installed.
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            plugin.logSevere("Could not hook into Corpse; corpses may spawn in duels.", exception);
+        }
         plugin.registerListener(this);
     }
 
@@ -117,6 +129,17 @@ public final class HookService implements Listener {
                 hook.release(player);
             } catch (RuntimeException | LinkageError exception) {
                 plugin.logSevere("Could not switch " + hook.name() + " back on for " + player.getName() + ".", exception);
+            }
+        }
+    }
+
+    /** Removes every hook's registrations outside Bukkit, which Bukkit does not clean up. */
+    public void shutdown() {
+        for (DuelHook hook : hooks) {
+            try {
+                hook.shutdown();
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not shut down the " + hook.name() + " hook.", exception);
             }
         }
     }

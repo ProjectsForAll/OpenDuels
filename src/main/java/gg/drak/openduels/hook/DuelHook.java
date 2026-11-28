@@ -24,4 +24,8 @@ interface DuelHook {
 
     /** Undoes {@link #suppress}. Called for every restored player, so it must ignore strangers. */
     void release(Player player);
+
+    /** Called when OpenDuels disables, to remove anything registered outside Bukkit. */
+    default void shutdown() {
+    }
 }

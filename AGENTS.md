@@ -50,7 +50,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `SettingsPreset`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
-| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
@@ -145,5 +145,12 @@ player's survival state is stashed before a match, spectating or editing and res
   (`StackWalker`), since xMarriage has no API or events for its partner/family/pregnancy perks.
   `GSitHook` (GSit or GSitPro, which share the `dev.geco.gsit` API) cancels GSit's `Pre*` sit/pose/crawl/player-sit events (by reflection, like
   AxGraves) for players not FREE/QUEUED, and its `suppress` ends any seat, pose or crawl
-  through `GSitAPI` with `StopReason.PLUGIN`. OpenDonut
+  through `GSitAPI` with `StopReason.PLUGIN`. `CorpseHook` covers the Corpse mod on NeoForge
+  hybrids (Youer, Mohist, ...): it is found by class through the server's class loader, not
+  `isPluginEnabled`, and adds listeners to `NeoForge.EVENT_BUS` by reflection. For the same
+  players and worlds as AxGraves, it takes the drops out of `LivingDropsEvent` at `LOW`, cancels
+  any `CorpseEntity` joining a level meanwhile, and puts the drops back at `LOWEST` (after
+  corelib's own `LOWEST` listener, which spawns the corpse and clears the drops). Never cancel
+  `LivingDropsEvent` for this: corelib would keep its per-player death record forever. The bus
+  outlives the plugin, so `HookService.shutdown` (from `onBaseDisable`) unregisters them. OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).
