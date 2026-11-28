@@ -8,7 +8,7 @@ import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.entity.Player;
 import org.bukkit.potion.PotionEffect;
 
-/** Puts a player into a clean state: empty inventory, full health and food, no effects. */
+/** Puts a player into a clean state: empty inventory, full health and food, no effects, scale 1.0. */
 @UtilityClass
 public class PlayerReset {
     public static void reset(Player player, GameMode mode) {
@@ -21,7 +21,9 @@ public class PlayerReset {
      */
     public static void reset(Player player, GameMode mode, boolean hooks) {
         player.closeInventory();
+        java.util.Set<org.bukkit.NamespacedKey> equipped = PlayerScale.equipmentKeys(player);
         player.getInventory().clear();
+        PlayerScale.normalize(player, equipped);
         OpenDuels plugin = OpenDuels.getInstance();
         if (hooks && plugin != null && plugin.getHooks() != null) {
             plugin.getHooks().reset(player);

@@ -25,7 +25,7 @@ import org.bukkit.potion.PotionEffect;
 
 /**
  * A player's survival state, set aside while they duel, spectate or edit a kit and put back
- * afterwards: inventory, location, game mode, health, food, experience and effects.
+ * afterwards: inventory, location, game mode, health, food, experience, effects and scale.
  *
  * <p>Each stash is written to {@code stashes/<uuid>.yml} before the player is touched and
  * deleted only once it has been put back, so a crash mid-duel loses nothing: the stash is
@@ -99,6 +99,7 @@ public final class StashService {
         yaml.set("walk-speed", (double) player.getWalkSpeed());
         yaml.set("fly-speed", (double) player.getFlySpeed());
         yaml.set("effects", new ArrayList<>(player.getActivePotionEffects()));
+        PlayerScale.save(player, yaml);
         yaml.set("inventory", Kit.of(player).toBase64());
         ItemStack cursor = player.getItemOnCursor();
         if (!cursor.getType().isAir()) {
@@ -202,6 +203,13 @@ public final class StashService {
             cursor = Kit.fromBase64(yaml.getString("cursor")).slot(0);
         }
         player.closeInventory();
+        // A stash written without a scale leaves the player's current one alone, which the
+        // reset below would otherwise set to 1.0.
+        YamlConfiguration scale = yaml;
+        if (!yaml.isSet("scale.base")) {
+            scale = new YamlConfiguration();
+            PlayerScale.save(player, scale);
+        }
         PlayerReset.reset(player, gameMode(yaml.getString("game-mode")), false);
         PlayerInventory items = player.getInventory();
         items.setStorageContents(copy(inventory.getContents()));
@@ -209,6 +217,7 @@ public final class StashService {
         items.setItemInOffHand(inventory.getOffhand() == null ? null : inventory.getOffhand().clone());
         // After the inventory, so a curio whose slot is gone lands in it.
         plugin.getHooks().load(player, yaml);
+        PlayerScale.load(player, scale);
         if (cursor != null) {
             // Never left on the cursor: it would drop wherever the player next closes a screen.
             for (ItemStack overflow : items.addItem(cursor).values()) {

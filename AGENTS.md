@@ -53,7 +53,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`, `CuriosHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
-| `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
+| `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset`, `PlayerScale` |
 | `editor/` | Layout editor and custom kit builder |
 | `storage/` | `Storage` with `SqlStorage` (H2/MySQL) and `MongoStorage`; `DataService` owns the storage thread and leaderboard cache |
 | `gui/` | `Menu`/`PagedMenu` on BOU `ScreenInstance`, plus every menu |
@@ -81,6 +81,10 @@ player's survival state is stashed before a match, spectating or editing and res
   and `DuelService` waits through `ArenaInstances.await`.
 - Copy blocks are restored from the snapshot after every match and between rounds, so
   matches never track individual block changes for rollback.
+- `PlayerReset.reset` sets `minecraft:scale` to 1.0 (base value, plugin modifiers removed) through
+  `PlayerScale`; the stash saves the base value and every modifier not carried by an equipped item
+  (vanilla re-adds those itself) under `scale`, and `StashService.apply` puts them back after the
+  inventory. A stash without `scale` keeps the player's current scale.
 - `PlayerReset.reset` keeps flight on for spectator and creative mode; Bukkit would otherwise
   let spectators fall through the void.
 - `/duels admin arena create <name>` opens the arena editor for players
