@@ -23,11 +23,15 @@ import org.bukkit.inventory.meta.ItemMeta;
  *
  * <p>Modifiers that belong to the player's equipped items are left alone and never saved:
  * vanilla adds and removes those itself as the equipment changes, and saving them would add
- * them a second time on restore.
+ * them a second time on restore. Modifiers in {@link #POWER_NAMESPACES} are never saved either:
+ * Neo Origins' size powers own them and add them back every tick while the power is held, so a
+ * saved copy would only outlive an origin that could not be restored.
  */
 @UtilityClass
 public class PlayerScale {
     public static final double NORMAL = 1.0;
+
+    private static final Set<String> POWER_NAMESPACES = new HashSet<>(java.util.Collections.singletonList("neoorigins"));
 
     private static final EquipmentSlot[] PLAYER_SLOTS = {
             EquipmentSlot.HAND, EquipmentSlot.OFF_HAND, EquipmentSlot.HEAD,
@@ -46,7 +50,7 @@ public class PlayerScale {
         Set<NamespacedKey> equipment = equipmentKeys(player);
         List<AttributeModifier> modifiers = new ArrayList<>();
         for (AttributeModifier modifier : scale.getModifiers()) {
-            if (!equipment.contains(modifier.getKey())) {
+            if (!equipment.contains(modifier.getKey()) && !POWER_NAMESPACES.contains(modifier.getKey().getNamespace())) {
                 modifiers.add(modifier);
             }
         }
