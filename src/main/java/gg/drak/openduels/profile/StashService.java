@@ -225,7 +225,10 @@ public final class StashService {
             }
         }
         PlayerReset.setMaxHealth(player, yaml.getDouble("max-health", 20.0));
-        player.setHealth(Math.max(0.5, Math.min(yaml.getDouble("max-health", 20.0), yaml.getDouble("health", 20.0))));
+        // Against the full maximum: modifiers restored above (an origin's extra hearts) count.
+        AttributeInstance maxHealth = player.getAttribute(Attribute.MAX_HEALTH);
+        double max = maxHealth == null ? yaml.getDouble("max-health", 20.0) : maxHealth.getValue();
+        player.setHealth(Math.max(0.5, Math.min(max, yaml.getDouble("health", 20.0))));
         player.setAbsorptionAmount(yaml.getDouble("absorption", 0.0));
         player.setFoodLevel(yaml.getInt("food", 20));
         player.setSaturation((float) yaml.getDouble("saturation", 5.0));
