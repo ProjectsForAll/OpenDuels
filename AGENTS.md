@@ -50,7 +50,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `SettingsPreset`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
-| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`, `CuriosHook`, `PehkuiHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`, `CuriosHook`, `PehkuiHook`, `OriginsHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset`, `PlayerScale` |
@@ -91,6 +91,14 @@ player's survival state is stashed before a match, spectating or editing and res
   resets then reapplies the saved ones. It never calls `resetScale()`, which also drops other
   mods' scale modifiers. Methods are found by name with primitive parameters, since Pehkui's
   Minecraft parameter types are remapped per loader.
+- `OriginsHook` covers Neo Origins (CyberDay1's NeoForge port, `com.cyberday1.neoorigins`) through
+  `NeoOriginsAPI` by reflection: `save` writes every layer's origin to `hooks.origins`, `reset`
+  empties every layer with `clearOrigin` (revoking its powers) unless the player is fighting a
+  current-inventory duel (`MatchService.fighting` + `Mode.usesInventories`), where they keep their
+  own origins, and `load` sets them back, falling back to `OriginChangeService.set(..., ADMIN)`
+  when another player claimed a unique origin meanwhile. `load` logs instead of throwing.
+  Clearing keeps Neo Origins' "has picked" flag, so no picker opens. `StashService.apply` clamps
+  restored health to `getMaxHealth()`, so restored attribute modifiers' hearts count.
 - `PlayerReset.reset` keeps flight on for spectator and creative mode; Bukkit would otherwise
   let spectators fall through the void.
 - `/duels admin arena create <name>` opens the arena editor for players

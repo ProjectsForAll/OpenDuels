@@ -30,7 +30,7 @@ import org.bukkit.plugin.PluginManager;
  *
  * <p>Some hooks only act per event: AxGraves, GSit and Corpse (a NeoForge mod on hybrid
  * servers) are stopped from spawning graves, seats or corpses for players in a duel. Hooks can
- * also keep player state outside the vanilla inventory (Curios' slots, Pehkui's scales) in the stash, empty it
+ * also keep player state outside the vanilla inventory (Curios' slots, Pehkui's scales, Origins' origins) in the stash, empty it
  * with every reset, and copy it for current-inventory duels.
  *
  * <p>OpenDonut needs no hook: it reads OpenDuels' player states itself and ignores god mode,
@@ -100,6 +100,15 @@ public final class HookService implements Listener {
             // Not a NeoForge server, or Curios is not installed.
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
             plugin.logSevere("Could not hook into Curios; curios stay equipped in duels.", exception);
+        }
+        // Neo Origins, the NeoForge port of Origins, found by its API class.
+        try {
+            hooks.add(new OriginsHook(plugin));
+            plugin.logInfo("Hooked into Origins: origins are stashed and only current-inventory duels keep them.");
+        } catch (ClassNotFoundException absent) {
+            // Neo Origins is not installed.
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            plugin.logSevere("Could not hook into Origins; origin powers stay on in duels.", exception);
         }
         // Pehkui is a mod too (Fabric, Forge or NeoForge), found by its API classes.
         try {
