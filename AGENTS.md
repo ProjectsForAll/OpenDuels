@@ -159,7 +159,9 @@ player's survival state is stashed before a match, spectating or editing and res
   `HookService.reset` (the stash restore passes `hooks = false` and loads them itself, and a stash
   without the key leaves equipped curios alone), and current-inventory duels `capture` them in
   `MatchService.start` with the kits (`Match.setHookItems`; the challenger's for both sides in
-  `current-inv-same`) and `equip` them in `Match.prepare` every round. Curios' `CurioDropsEvent`
-  is cancelled for duel deaths. New state another plugin keeps outside the vanilla inventory
+  `current-inv-same`) and `equip` them in `Match.prepare` every round. Slot counts are saved
+  too, and loads widen each slot type back to them with a transient `openduels:restore` slot
+  modifier for 10 ticks, since `loadInventory` skips items past the current size. `CurioDropsEvent`
+  is cancelled only for stashed players (Curios has already removed the items). New state another plugin keeps outside the vanilla inventory
   goes through the same `DuelHook` methods. OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).
