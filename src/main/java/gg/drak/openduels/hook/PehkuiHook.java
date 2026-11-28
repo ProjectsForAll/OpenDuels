@@ -36,6 +36,7 @@ final class PehkuiHook implements DuelHook {
     /** Scales this close to the default count as default; Pehkui stores floats. */
     private static final double EPSILON = 1.0E-4;
 
+    private final OpenDuels plugin;
     private final Map<?, ?> types;
     private final Method getScaleData;
     private final Method getDefaultBaseScale;
@@ -50,6 +51,7 @@ final class PehkuiHook implements DuelHook {
 
     /** @throws ClassNotFoundException when Pehkui is not installed; the hook then does not exist */
     PehkuiHook(OpenDuels plugin) throws ReflectiveOperationException {
+        this.plugin = plugin;
         Class<?> registries = NeoForgeBus.find(REGISTRIES);
         Class<?> type = NeoForgeBus.find(TYPE);
         Class<?> data = NeoForgeBus.find(DATA);
@@ -161,11 +163,23 @@ final class PehkuiHook implements DuelHook {
         }
     }
 
+    /**
+     * Never throws: a wrong scale loses nothing, while a failed load would keep the whole stash
+     * (items included) pending and the player in the arena.
+     */
     @Override
     public void load(Player player, YamlConfiguration stash) {
         if (!stash.isList(KEY)) {
             return;
         }
+        try {
+            apply(player, stash);
+        } catch (RuntimeException | LinkageError exception) {
+            plugin.logSevere("Could not restore " + player.getName() + "'s Pehkui scales.", exception);
+        }
+    }
+
+    private void apply(Player player, YamlConfiguration stash) {
         // The restore's reset leaves other mods' state alone, so the duel's scales go first.
         reset(player);
         Map<String, Object> registered = types();
