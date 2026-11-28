@@ -50,7 +50,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `SettingsPreset`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
-| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`, `CuriosHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`, `CuriosHook`, `PehkuiHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset`, `PlayerScale` |
@@ -85,6 +85,12 @@ player's survival state is stashed before a match, spectating or editing and res
   `PlayerScale`; the stash saves the base value and every modifier not carried by an equipped item
   (vanilla re-adds those itself) under `scale`, and `StashService.apply` puts them back after the
   inventory. A stash without `scale` keeps the player's current scale.
+- `PehkuiHook` does the same for Pehkui's scale types (any loader; found by its API classes through
+  `NeoForgeBus.find`): `save` writes every type away from its default (id, base, target, tick
+  delay) to `hooks.pehkui`, `reset` sets base and target back to each type's default, and `load`
+  resets then reapplies the saved ones. It never calls `resetScale()`, which also drops other
+  mods' scale modifiers. Methods are found by name with primitive parameters, since Pehkui's
+  Minecraft parameter types are remapped per loader.
 - `PlayerReset.reset` keeps flight on for spectator and creative mode; Bukkit would otherwise
   let spectators fall through the void.
 - `/duels admin arena create <name>` opens the arena editor for players
