@@ -16,6 +16,7 @@ import gg.drak.openduels.util.Text;
 import host.plas.bou.libs.usched.scheduling.tasks.MyScheduledTask;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
@@ -76,6 +77,8 @@ public class Match {
      * match started, for the current-inventory modes. Null for preset and custom kits.
      */
     private Kit[] kits;
+    /** Per side, other plugins' items copied with {@link #kits}; null for preset and custom kits. */
+    private List<Map<String, Object>> hookItems;
 
     private MatchState state = MatchState.STARTING;
     private int round;
@@ -188,6 +191,11 @@ public class Match {
         this.kits = new Kit[]{first, second};
     }
 
+    /** Other plugins' items (Curios' slots) a current-inventory duel copies with the kits. */
+    void setHookItems(Map<String, Object> first, Map<String, Object> second) {
+        this.hookItems = Arrays.asList(first, second);
+    }
+
     /** The loadout {@code side} receives every round and on every respawn. */
     public Kit kitFor(int side) {
         return kits != null && kits[side] != null ? kits[side] : mode.kit();
@@ -295,6 +303,9 @@ public class Match {
         Profile profile = plugin.getProfiles().get(player);
         Layout layout = !mode.isPreset() || profile == null ? null : profile.getLayouts().get(mode.getId());
         kitFor(side).apply(player, layout);
+        if (hookItems != null) {
+            plugin.getHooks().equip(player, hookItems.get(side));
+        }
         return true;
     }
 

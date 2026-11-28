@@ -1,5 +1,6 @@
 package gg.drak.openduels.profile;
 
+import gg.drak.openduels.OpenDuels;
 import lombok.experimental.UtilityClass;
 import org.bukkit.GameMode;
 import org.bukkit.attribute.Attribute;
@@ -11,8 +12,20 @@ import org.bukkit.potion.PotionEffect;
 @UtilityClass
 public class PlayerReset {
     public static void reset(Player player, GameMode mode) {
+        reset(player, mode, true);
+    }
+
+    /**
+     * {@code hooks} also empties other plugins' player items (Curios' slots); a stash restore
+     * passes false and puts those back itself.
+     */
+    public static void reset(Player player, GameMode mode, boolean hooks) {
         player.closeInventory();
         player.getInventory().clear();
+        OpenDuels plugin = OpenDuels.getInstance();
+        if (hooks && plugin != null && plugin.getHooks() != null) {
+            plugin.getHooks().reset(player);
+        }
         player.setItemOnCursor(null);
         for (PotionEffect effect : player.getActivePotionEffects()) {
             player.removePotionEffect(effect.getType());

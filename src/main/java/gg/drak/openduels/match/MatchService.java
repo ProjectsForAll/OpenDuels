@@ -16,6 +16,7 @@ import gg.drak.openduels.profile.ProfileState;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.bukkit.entity.Player;
@@ -102,8 +103,11 @@ public final class MatchService {
         if (mode.getSource() == Mode.Source.SENDER) {
             Kit kit = Kit.of(first);
             match.setKits(kit, kit);
+            Map<String, Object> extras = plugin.getHooks().capture(first);
+            match.setHookItems(extras, extras);
         } else if (mode.getSource() == Mode.Source.OWN) {
             match.setKits(Kit.of(first), Kit.of(second));
+            match.setHookItems(plugin.getHooks().capture(first), plugin.getHooks().capture(second));
         }
         matches.add(match);
         if (!match.start()) {

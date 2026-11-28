@@ -50,7 +50,7 @@ player's survival state is stashed before a match, spectating or editing and res
 | `kit/` | `Kit` (36 + armour + off hand), `Layout`, `SettingsPreset`, `DefaultKits` (Practice loadouts), `KitService`, `CustomKit`, `KitSetting`, `GoldenHead` |
 | `arena/` | `Arena`, `Cuboid`, `VoidWorlds` (void instance and edit worlds), `ArenaSnapshot` (block palette, restored over ticks), `ArenaService`, `ArenaInstances` (match copies built at runtime in the void instance world), `ArenaDrops` (tags match drops so resets remove them wherever they landed) |
 | `arena/edit/` | `/duels admin edit` arena editor (`ArenaEditService`, session, tools, menus, particles) and the standalone selection wand |
-| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
+| `hook/` | `HookService` and soft hooks (`McMMOHook`, `FlyingAllowedHook`, `TabHook`, `GeneralPvpHook`, `AxGravesHook`, `XMarriageHook`, `GSitHook`, `CorpseHook`, `CuriosHook`) that switch other plugins off for fighters, hide duel spectators' spectator mode in TAB, or exempt kit holders from GeneralPVP's item caps |
 | `match/` | `Match` (rounds, deaths, results, stats), `MatchListener` and `KitRulesListener` (per-match rules), `matches/` mode subclasses |
 | `queue/`, `duel/` | Unranked/ranked queues; `/duel` requests |
 | `profile/` | `Profile`, `ProfileService` (async preload), `StashService` (survival state saved to `stashes/<uuid>.yml`), `SurvivalGuard` (keeps duel items out of survival), `PlayerReset` |
@@ -147,10 +147,19 @@ player's survival state is stashed before a match, spectating or editing and res
   AxGraves) for players not FREE/QUEUED, and its `suppress` ends any seat, pose or crawl
   through `GSitAPI` with `StopReason.PLUGIN`. `CorpseHook` covers the Corpse mod on NeoForge
   hybrids (Youer, Mohist, ...): it is found by class through the server's class loader, not
-  `isPluginEnabled`, and adds listeners to `NeoForge.EVENT_BUS` by reflection. For the same
+  `isPluginEnabled`, and adds listeners to `NeoForge.EVENT_BUS` by reflection (`NeoForgeBus`,
+  shared by every NeoForge mod hook, which also holds their "in duels" test). For the same
   players and worlds as AxGraves, it takes the drops out of `LivingDropsEvent` at `LOW`, cancels
   any `CorpseEntity` joining a level meanwhile, and puts the drops back at `LOWEST` (after
   corelib's own `LOWEST` listener, which spawns the corpse and clears the drops). Never cancel
   `LivingDropsEvent` for this: corelib would keep its per-player death record forever. The bus
-  outlives the plugin, so `HookService.shutdown` (from `onBaseDisable`) unregisters them. OpenDonut
+  outlives the plugin, so `HookService.shutdown` (from `onBaseDisable`) unregisters them.
+  `CuriosHook` treats Curios' slots as survival state: `DuelHook.save`/`load` put them in the
+  stash (`hooks.curios`, Curios' `saveInventory` NBT), `PlayerReset.reset` empties them through
+  `HookService.reset` (the stash restore passes `hooks = false` and loads them itself, and a stash
+  without the key leaves equipped curios alone), and current-inventory duels `capture` them in
+  `MatchService.start` with the kits (`Match.setHookItems`; the challenger's for both sides in
+  `current-inv-same`) and `equip` them in `Match.prepare` every round. Curios' `CurioDropsEvent`
+  is cancelled for duel deaths. New state another plugin keeps outside the vanilla inventory
+  goes through the same `DuelHook` methods. OpenDonut
   softdepends OpenDuels, so OpenDuels must never softdepend OpenDonut (circular load).

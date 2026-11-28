@@ -2,9 +2,12 @@ package gg.drak.openduels.hook;
 
 import gg.drak.openduels.OpenDuels;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -26,7 +29,9 @@ import org.bukkit.plugin.PluginManager;
  * saved in the stash itself, so a crash leaves nothing behind that a later join would miss.
  *
  * <p>Some hooks only act per event: AxGraves, GSit and Corpse (a NeoForge mod on hybrid
- * servers) are stopped from spawning graves, seats or corpses for players in a duel.
+ * servers) are stopped from spawning graves, seats or corpses for players in a duel. Hooks can
+ * also keep player state outside the vanilla inventory (Curios' slots) in the stash, empty it
+ * with every reset, and copy it for current-inventory duels.
  *
  * <p>OpenDonut needs no hook: it reads OpenDuels' player states itself and ignores god mode,
  * staff flight, combat tags, pacifism and double jump for players in a duel.
@@ -78,7 +83,8 @@ public final class HookService implements Listener {
                 plugin.logSevere("Could not hook into " + gSit + "; players may sit in duels.", exception);
             }
         }
-        // Corpse is a NeoForge mod, not a plugin: the hook finds it, and NeoForge, by class.
+        // Corpse and Curios are NeoForge mods, not plugins: their hooks find them, and
+        // NeoForge, by class, and do not exist when a class is missing.
         try {
             hooks.add(new CorpseHook(plugin));
             plugin.logInfo("Hooked into Corpse: no corpses spawn for players in a duel or editor.");
@@ -86,6 +92,14 @@ public final class HookService implements Listener {
             // Not a NeoForge server, or Corpse is not installed.
         } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
             plugin.logSevere("Could not hook into Corpse; corpses may spawn in duels.", exception);
+        }
+        try {
+            hooks.add(new CuriosHook(plugin));
+            plugin.logInfo("Hooked into Curios: curios are stashed and only current-inventory duels keep them.");
+        } catch (ClassNotFoundException absent) {
+            // Not a NeoForge server, or Curios is not installed.
+        } catch (ReflectiveOperationException | RuntimeException | LinkageError exception) {
+            plugin.logSevere("Could not hook into Curios; curios stay equipped in duels.", exception);
         }
         plugin.registerListener(this);
     }
@@ -129,6 +143,68 @@ public final class HookService implements Listener {
                 hook.release(player);
             } catch (RuntimeException | LinkageError exception) {
                 plugin.logSevere("Could not switch " + hook.name() + " back on for " + player.getName() + ".", exception);
+            }
+        }
+    }
+
+    /**
+     * Adds every hook's extra player state to a stash about to be written. Throws when any
+     * fails, so the stash is not written and the player is left untouched.
+     */
+    public void save(Player player, YamlConfiguration stash) {
+        for (DuelHook hook : hooks) {
+            hook.save(player, stash);
+        }
+    }
+
+    /** Empties every hook's extra player state, alongside the inventory. */
+    public void reset(Player player) {
+        for (DuelHook hook : hooks) {
+            try {
+                hook.reset(player);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not clear " + player.getName() + "'s " + hook.name() + " items.", exception);
+            }
+        }
+    }
+
+    /** Restores every hook's extra player state from a stash. Throws when any fails, so the stash is kept. */
+    public void load(Player player, YamlConfiguration stash) {
+        for (DuelHook hook : hooks) {
+            hook.load(player, stash);
+        }
+    }
+
+    /** Copies every hook's extra player state for a current-inventory duel. */
+    public Map<String, Object> capture(Player player) {
+        Map<String, Object> captured = new HashMap<>();
+        for (DuelHook hook : hooks) {
+            try {
+                Object state = hook.capture(player);
+                if (state != null) {
+                    captured.put(hook.name(), state);
+                }
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not copy " + player.getName() + "'s " + hook.name() + " items.", exception);
+            }
+        }
+        return captured;
+    }
+
+    /** Gives a fighter the state {@link #capture} copied. */
+    public void equip(Player player, Map<String, Object> captured) {
+        if (captured == null || captured.isEmpty()) {
+            return;
+        }
+        for (DuelHook hook : hooks) {
+            Object state = captured.get(hook.name());
+            if (state == null) {
+                continue;
+            }
+            try {
+                hook.equip(player, state);
+            } catch (RuntimeException | LinkageError exception) {
+                plugin.logSevere("Could not give " + player.getName() + " their " + hook.name() + " items.", exception);
             }
         }
     }

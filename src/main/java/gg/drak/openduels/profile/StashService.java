@@ -105,9 +105,10 @@ public final class StashService {
             yaml.set("cursor", new Kit(new ItemStack[]{cursor}, null, null).toBase64());
         }
         try {
+            plugin.getHooks().save(player, yaml);
             write(player.getUniqueId(), yaml);
             return true;
-        } catch (IOException exception) {
+        } catch (IOException | RuntimeException | LinkageError exception) {
             plugin.logSevere("Could not save the survival state of " + player.getName() + "; leaving them untouched.", exception);
             // Not every caller restores a player whose stash failed, so whatever beforeStash set up ends here.
             plugin.getHooks().release(player);
@@ -201,11 +202,13 @@ public final class StashService {
             cursor = Kit.fromBase64(yaml.getString("cursor")).slot(0);
         }
         player.closeInventory();
-        PlayerReset.reset(player, gameMode(yaml.getString("game-mode")));
+        PlayerReset.reset(player, gameMode(yaml.getString("game-mode")), false);
         PlayerInventory items = player.getInventory();
         items.setStorageContents(copy(inventory.getContents()));
         items.setArmorContents(copy(inventory.getArmor()));
         items.setItemInOffHand(inventory.getOffhand() == null ? null : inventory.getOffhand().clone());
+        // After the inventory, so a curio whose slot is gone lands in it.
+        plugin.getHooks().load(player, yaml);
         if (cursor != null) {
             // Never left on the cursor: it would drop wherever the player next closes a screen.
             for (ItemStack overflow : items.addItem(cursor).values()) {
